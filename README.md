@@ -54,3 +54,19 @@ data/, news/          build එකෙන් හැදෙන files
 ```
 
 > ℹ️ Scheduled posts වලට පාවිච්චි කරන hourly workflow එක, repo එකේ දින 60ක් commit නැත්නම් GitHub නවත්වනවා. සාමාන්‍ය commit/publish වලට බලපාන්නේ නැහැ.
+
+## 🎨 Logo / Brand files
+
+`assets/img/brand/` folder එකේ:
+
+| File | භාවිතය |
+|---|---|
+| `kavora-logo.svg` / `.png` | ප්‍රධාන logo එක (සුදු පසුබිමට) |
+| `kavora-logo-dark.svg` / `.png` | අඳුරු පසුබිමට |
+| `kavora-logo-horizontal.svg` / `-dark.svg` | Website header / footer |
+| `kavora-icon.svg` | Globe icon එක පමණක් (favicon) |
+| `kavora-wordmark.svg` | KAVORA NEWS badge එක පමණක් |
+| `kavora-profile-picture.png` | Facebook / YouTube / TikTok profile picture (1024×1024) |
+| `kavora-facebook-cover.png` | Facebook cover photo (1640×624) |
+
+පාට: Crimson `#C8102E` · Navy `#0B1F3A` · Gold `#F2B705`

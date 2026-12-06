@@ -1,1 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c8102e"/><path d="M19 14h8v15.5L39.5 14H49L35.5 30.5 50 50h-9.8L29.6 35.3 27 38.4V50h-8z" fill="#fff"/><circle cx="50" cy="14" r="5" fill="#f2b705"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 200" role="img" aria-label="Kavora News">
+  <title>Kavora News</title><g transform="translate(2 0)">
+  <defs>
+    <radialGradient id="i-globe" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#2F64B0"/>
+      <stop offset=".55" stop-color="#16335F"/>
+      <stop offset="1" stop-color="#06121F"/>
+    </radialGradient>
+    <linearGradient id="i-ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E3253F"/>
+      <stop offset="1" stop-color="#C8102E"/>
+    </linearGradient>
+    <clipPath id="i-clip"><circle cx="100" cy="105" r="68"/></clipPath>
+    <clipPath id="i-front"><rect x="-20" y="120" width="240" height="80"/></clipPath>
+  </defs>
+  <!-- orbit (back) -->
+  <g transform="rotate(-24 100 120)">
+    <ellipse cx="100" cy="123.5" rx="94" ry="28" fill="none" stroke="#8E0B20" stroke-width="9"/>
+    <ellipse cx="100" cy="120" rx="94" ry="28" fill="none" stroke="url(#i-ring)" stroke-width="8"/>
+  </g>
+  <!-- globe -->
+  <circle cx="100" cy="105" r="68" fill="url(#i-globe)"/>
+  <g clip-path="url(#i-clip)" fill="none" stroke="#5B8BD0" stroke-opacity=".35" stroke-width="1.6">
+    <ellipse cx="100" cy="105" rx="24" ry="68"/>
+    <ellipse cx="100" cy="105" rx="48" ry="68"/>
+    <line x1="100" y1="35" x2="100" y2="175"/>
+    <path d="M28 105h144"/>
+    <path d="M34 78q66 -14 132 0"/>
+    <path d="M34 132q66 14 132 0"/>
+    <path d="M50 55q50 -10 100 0"/>
+    <path d="M50 155q50 10 100 0"/>
+  </g>
+  <circle cx="100" cy="105" r="68" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>
+  
+  <path d="M58.081395348837205 0.0H87.55232558139535L60.985465116279066 30.438953488372093L88.09011627906976 74.0H60.01744186046511L44.63662790697674 46.895348837209305L31.729651162790695 57.43604651162791V74.0H7.959302325581395V0.0H31.729651162790695V31.622093023255815Z" transform="translate(49.98 68.00)" fill="#fff"/>
+  <!-- orbit (front) -->
+  <g transform="rotate(-24 100 120)" clip-path="url(#i-front)">
+    <ellipse cx="100" cy="123.5" rx="94" ry="28" fill="none" stroke="#8E0B20" stroke-width="9"/>
+    <ellipse cx="100" cy="120" rx="94" ry="28" fill="none" stroke="url(#i-ring)" stroke-width="8"/>
+  </g>
+  <!-- signal -->
+  <g fill="none" stroke="#F2B705" stroke-width="5.5" stroke-linecap="round">
+    <path d="M160 32a16 16 0 0 1 16 16"/>
+    <path d="M160 20a28 28 0 0 1 28 28"/>
+    <path d="M160 8a40 40 0 0 1 40 40"/>
+  </g></g>
+</svg>

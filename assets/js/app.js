@@ -115,13 +115,13 @@
     rss: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="19" r="2.2"/><path d="M3 10.5v3a7.5 7.5 0 0 1 7.5 7.5h3A10.5 10.5 0 0 0 3 10.5Zm0-6v3A13.5 13.5 0 0 1 16.5 21h3A16.5 16.5 0 0 0 3 4.5Z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   };
-  const LOGO = `<svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#c8102e"/><path d="M19 14h8v15.5L39.5 14H49L35.5 30.5 50 50h-9.8L29.6 35.3 27 38.4V50h-8z" fill="#fff"/><circle cx="50" cy="14" r="5" fill="#f2b705"/></svg>`;
+  const LOGO_IMG = (dark = false) => `<img class="logo-img${dark ? "" : " lt"}" src="${BASE}assets/img/brand/kavora-logo-horizontal${dark ? "-dark" : ""}.svg" alt="Kavora News" width="336" height="55">`;
 
   /* ---------- 5. Theme ---------- */
   const applyTheme = (th) => {
     document.documentElement.dataset.theme = th;
     const b = $("#themeBtn"); if (b) { b.innerHTML = th === "dark" ? I.sun : I.moon; b.title = th === "dark" ? t("lightMode") : t("darkMode"); }
-    const m = $('meta[name="theme-color"]'); if (m) m.content = th === "dark" ? "#0d1016" : "#c8102e";
+    const m = $('meta[name="theme-color"]'); if (m) m.content = th === "dark" ? "#0d1016" : "#0b1f3a";
   };
 
   /* ---------- 6. Data ---------- */
@@ -154,8 +154,8 @@
         </div>
       </div></div>
       <header class="masthead"><div class="wrap">
-        <a class="logo" href="${BASE}" aria-label="Kavora News home">${LOGO}
-          <span class="logo-text"><b>KAVORA<span> NEWS</span></b><small>${t("tagline")}</small></span></a>
+        <a class="logo" href="${BASE}" aria-label="Kavora News home">
+          <span class="logo-stack">${LOGO_IMG()}${LOGO_IMG(true).replace('class="logo-img"', 'class="logo-img dk"')}<small>${t("tagline")}</small></span></a>
         <form class="search" role="search" action="${BASE}">
           <label class="sr-only" for="q">${t("search")}</label>
           <input id="q" name="q" type="search" placeholder="${t("search")}" value="${esc(params.get("q") || "")}" autocomplete="off">
@@ -196,7 +196,7 @@
     f.innerHTML = `
       <footer class="footer"><div class="wrap">
         <div class="cols">
-          <div><a class="logo" href="${BASE}">${LOGO}<span class="logo-text"><b>KAVORA<span> NEWS</span></b><small>kavoranewslk.github.io</small></span></a>
+          <div><a class="logo foot-logo" href="${BASE}">${LOGO_IMG(true)}</a>
             <p>${t("footAbout")}</p>${socialLinks()}</div>
           <div><h4>${t("sections")}</h4><ul>${CATS.map((c) => `<li><a href="${BASE}?cat=${c}">${t(c)}</a></li>`).join("")}</ul></div>
           <div><h4>${t("info")}</h4><ul>
