@@ -1,6 +1,6 @@
 /* Kavora News service worker — network-first, offline fallback */
-const CACHE = "kavora-v1";
-const SHELL = ["/", "/index.html", "/assets/css/style.css", "/assets/js/app.js", "/assets/img/favicon.svg", "/data/feed.json", "/data/articles.json"];
+const CACHE = "kavora-v2";
+const SHELL = ["/", "/index.html", "/assets/css/style.css", "/assets/js/app.js", "/assets/img/favicon.svg", "/data/articles.json"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));

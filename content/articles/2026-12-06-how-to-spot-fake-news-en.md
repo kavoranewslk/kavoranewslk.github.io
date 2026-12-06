@@ -23,7 +23,7 @@ Fake stories rely on shocking, all-caps headlines. Read the full piece; often th
 
 ## 3. Check whether others are reporting it
 
-A genuinely important story will be covered by several reputable outlets. Search for it on a news aggregator like Kavora News.
+A genuinely important story will be covered by several reputable outlets. Check trusted news websites before you believe it.
 
 ## 4. Look at the date
 

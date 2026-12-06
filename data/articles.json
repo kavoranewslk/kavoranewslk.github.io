@@ -1,17 +1,19 @@
 {
- "updated": "2026-12-06T16:47:50.799040Z",
+ "updated": "2026-12-06T16:59:34Z",
+ "count": 3,
  "items": [
   {
    "id": "k-welcome-to-kavora-news",
    "slug": "welcome-to-kavora-news",
    "title": "Kavora News වෙත සාදරයෙන් පිළිගනිමු — ශ්‍රී ලංකාවේ පුවත් එකම තැනකින්",
-   "summary": "දේශීය, ලෝක, ව්‍යාපාර, ක්‍රීඩා සහ තාක්ෂණ පුවත් සිංහලෙන් සහ ඉංග්‍රීසියෙන් — සෑම මිනිත්තු 30කට වරක් යාවත්කාලීන වන ශ්‍රී ලංකාවේ නවතම පුවත් වෙබ් අඩවිය අද සිට ඔබ වෙත.",
+   "summary": "දේශීය, ලෝක, ව්‍යාපාර, ක්‍රීඩා සහ තාක්ෂණ පුවත් සහ විශේෂාංග සිංහලෙන් සහ ඉංග්‍රීසියෙන් — නිවැරදි, ස්වාධීන පුවත් වෙබ් අඩවියක් අද සිට ඔබ වෙත.",
    "image": "assets/img/articles/welcome-cover.jpg",
    "image_caption": "Kavora News — ඔබේ දිනපතා පුවත් සගයා",
    "author": "Kavora කර්තෘ මණ්ඩලය",
    "lang": "si",
    "category": "local",
    "featured": true,
+   "breaking": false,
    "published": "2026-12-06T14:30:00Z",
    "read_min": 1,
    "url": "news/welcome-to-kavora-news.html"
@@ -27,6 +29,7 @@
    "lang": "en",
    "category": "tech",
    "featured": true,
+   "breaking": false,
    "published": "2026-12-06T13:00:00Z",
    "read_min": 1,
    "url": "news/how-to-spot-fake-news.html"
@@ -42,6 +45,7 @@
    "lang": "si",
    "category": "tech",
    "featured": false,
+   "breaking": false,
    "published": "2026-12-06T13:00:00Z",
    "read_min": 1,
    "url": "news/how-to-spot-fake-news-sinhala.html"

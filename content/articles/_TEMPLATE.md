@@ -4,13 +4,14 @@
 title: ඔබගේ පුවතේ මාතෘකාව මෙතන
 slug: my-news-story            # URL එක: /news/my-news-story.html  (English අකුරු, ඉර - පමණක්)
 lang: si                       # si = සිංහල, en = English
-category: local                # local | world | business | sports | tech
-date: 2026-12-10 09:30         # ශ්‍රී ලංකා වේලාව
+category: local                # local | world | business | sports | tech | entertainment | health | politics
+date: 2026-12-10 09:30         # ශ්‍රී ලංකා වේලාව. අනාගත වේලාවක් දුන්නොත් ඒ වෙලාවට ඉබේම publish වෙයි
 author: Kavora News
 image: assets/img/articles/my-photo.jpg   # රූපය assets/img/articles/ folder එකට upload කරන්න (හෝ https:// link එකක්)
 image_caption: ඡායාරූපය: Kavora News
 summary: පුවතේ කෙටි සාරාංශය (වාක්‍ය 1–2). Facebook/WhatsApp share කරද්දී පෙන්වන්නේ මේකයි.
 featured: false                # true කළොත් මුල් පිටුවේ ලොකු ප්‍රධාන පුවත ලෙස පෙන්වයි (දින 3ක් ඇතුළත)
+breaking: false                # true කළොත් උඩ "නවතම" ticker එකේ දිගටම පෙන්වයි
 draft: false                   # true කළොත් publish වෙන්නේ නැහැ
 ---
 

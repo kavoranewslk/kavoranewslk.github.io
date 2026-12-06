@@ -3,8 +3,8 @@
 ශ්‍රී ලංකාවේ නවතම පුවත් **සිංහලෙන් සහ English වලින්** එකම තැනකින්.
 🌐 **https://kavoranewslk.github.io**
 
-- ⚡ සෑම **මිනිත්තු 30කටම** RSS මූලාශ්‍රවලින් පුවත් auto-update වෙනවා (GitHub Actions)
-- ✍️ ඔබේම පුවත් **Markdown** වලින් ලියන්න → *Kavora විශේෂ* අංශයට වැටෙනවා
+- ✍️ **Kavora News කණ්ඩායමේම පුවත් පමණයි** — Markdown file එකක් commit කළාම මිනිත්තු 1–2න් live
+- ⏰ **Scheduled posts** — අනාගත `date:` එකක් දුන්නොත් ඒ වෙලාවට ඉබේම publish වෙනවා (පැයකට සැරයක් check කරනවා)
 - 🌙 Dark mode · 🔍 සෙවුම · 📱 Mobile / PWA (Add to Home screen) · 🔗 Facebook/WhatsApp share
 - 🔎 SEO: Open Graph, JSON-LD, sitemap.xml, RSS feed
 
@@ -21,32 +21,23 @@
 | Field | තේරුම |
 |---|---|
 | `lang` | `si` (සිංහල) හෝ `en` (English) |
-| `category` | `local` · `world` · `business` · `sports` · `tech` |
+| `category` | `local` · `world` · `business` · `sports` · `tech` · `entertainment` · `health` · `politics` |
 | `featured: true` | මුල් පිටුවේ ලොකු ප්‍රධාන පුවත ලෙස (දින 3ක්) |
+| `breaking: true` | උඩ "නවතම" ticker එකේ දිගටම පෙන්වයි |
 | `draft: true` | publish නොකර තියාගන්න |
-
-## 📡 පුවත් මූලාශ්‍ර වෙනස් කරන්න
-
-`scripts/sources.json` edit කරන්න. එක source එකක්:
-
-```json
-{ "name": "ලංකාදීප", "site": "https://www.lankadeepa.lk", "lang": "si",
-  "category": "auto", "default": "local", "url": "https://www.lankadeepa.lk/rss/latest_news/1", "tz": "+05:30" }
-```
-`category: "auto"` නම් මාතෘකාවේ වචන අනුව auto-classify වෙනවා.
-වැඩ නොකරන (block වෙන) feeds ඉබේම skip වෙනවා — site එක කැඩෙන්නේ නැහැ.
+| `date` අනාගතයේ | ඒ වෙලාවට auto publish |
 
 ## ⚙️ Settings
 
 - Social media links / email: `assets/js/app.js` උඩම තියෙන `SITE` object එක
 - පාට: `assets/css/style.css` උඩ `--brand` variable එක
-- Update වෙලාව: `.github/workflows/deploy.yml` එකේ `cron`
+- Menu එකේ අංශ: `assets/js/app.js` එකේ `CATS`
 
 ## 🖥️ Local එකේ run කරන්න
 
 ```bash
 pip install -r scripts/requirements.txt
-python scripts/build.py          # පුවත් fetch + articles build
+python scripts/build.py          # articles build
 python -m http.server 8080       # http://localhost:8080
 ```
 
@@ -58,9 +49,8 @@ about.html, 404.html
 assets/css|js|img     design, logic, logo/icons
 content/articles/*.md ඔබේ පුවත් (Markdown)
 templates/article.html  article page template
-scripts/build.py      RSS fetch + Markdown → news/*.html, feed.xml, sitemap.xml
-scripts/sources.json  RSS මූලාශ්‍ර ලැයිස්තුව
-data/*.json, news/    build එකෙන් හැදෙන files
+scripts/build.py      Markdown → news/*.html, data/articles.json, feed.xml, sitemap.xml
+data/, news/          build එකෙන් හැදෙන files
 ```
 
-> ⚠️ GitHub schedule workflows, repo එකේ **දින 60ක් කිසිම commit එකක් නැත්නම්** නතර වෙනවා. මාසෙකට සැරයක්වත් පුවතක් දැම්මොත් ප්‍රශ්නයක් නැහැ (නැත්නම් Actions tab එකෙන් *Enable workflow*).
+> ℹ️ Scheduled posts වලට පාවිච්චි කරන hourly workflow එක, repo එකේ දින 60ක් commit නැත්නම් GitHub නවත්වනවා. සාමාන්‍ය commit/publish වලට බලපාන්නේ නැහැ.

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/30 * * * *"   # සෑම මිනිත්තු 30කටම පුවත් යාවත්කාලීන කරයි
+    - cron: "7 * * * *"   # පැයකට වරක් — අනාගත දිනයක් දුන් (scheduled) පුවත් ඉබේම publish කරයි
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt
 
-      - name: Fetch news + build articles
+      - name: Build articles
         run: python scripts/build.py
 
       - uses: actions/configure-pages@v6
