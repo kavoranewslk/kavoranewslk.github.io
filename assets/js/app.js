@@ -137,7 +137,7 @@
         <div class="left"><span>${esc(fullDate())}</span><span class="hide-sm" id="updatedAt"></span></div>
         <div class="right">
           <div class="seg" role="group" aria-label="Language">
-            <button data-lang="si" class="${lang === "si" ? "on" : ""}">සිං</button><button data-lang="en" class="${lang === "en" ? "on" : ""}">EN</button>
+            <button data-lang="si" lang="si" class="${lang === "si" ? "on" : ""}">සිං</button><button data-lang="en" class="${lang === "en" ? "on" : ""}">EN</button>
           </div>
           <button class="icon-btn" id="themeBtn" aria-label="Toggle theme"></button>
         </div>
