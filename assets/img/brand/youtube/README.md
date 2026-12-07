@@ -4,6 +4,12 @@ Channel: **https://www.youtube.com/@kavoranewstv** · Channel ID: `UCY3ryRcnur5o
 
 ---
 
+## ⚡ 0. Auto-setup (ලේසිම ක්‍රමය)
+
+**Studio → Settings → ⚡ Set up my YouTube channel** → Google account එකෙන් login → **Allow**.
+Banner, description, keywords, country, language, watermark සහ playlists 6 auto set වෙනවා.
+Profile picture, links සහ upload defaults විතරක් අතින් දාන්න ඕන (YouTube API එකෙන් ඒවාට ඉඩ දෙන්නේ නැහැ).
+
 ## 🖼️ 1. Images (මේ folder එකේම තියෙනවා)
 
 | File | Size | YouTube Studio එකේ දාන තැන |

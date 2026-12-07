@@ -698,18 +698,20 @@
   const loadGIS = () => gisLoaded || (gisLoaded = new Promise((res, rej) => {
     const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.onload = res; s.onerror = () => rej(new Error("Couldn't load Google sign-in")); document.head.append(s);
   }));
-  let gToken = null; // { access_token, exp }
-  async function googleToken(clientId) {
-    if (gToken && gToken.exp > Date.now() + 60000) return gToken.access_token;
+  const YT_UPLOAD = "https://www.googleapis.com/auth/youtube.upload", YT_FULL = "https://www.googleapis.com/auth/youtube";
+  const gTokens = {}; // scope → { access_token, exp }
+  async function googleToken(clientId, scope = YT_UPLOAD) {
+    const c = gTokens[scope] || gTokens[YT_FULL];
+    if (c && c.exp > Date.now() + 60000) return c.access_token;
     await loadGIS();
     return new Promise((res, rej) => {
       const tc = google.accounts.oauth2.initTokenClient({
         client_id: clientId,
-        scope: "https://www.googleapis.com/auth/youtube.upload",
-        callback: (r) => { if (r.error) return rej(new Error(r.error_description || r.error)); gToken = { access_token: r.access_token, exp: Date.now() + r.expires_in * 1000 }; res(r.access_token); },
+        scope,
+        callback: (r) => { if (r.error) return rej(new Error(r.error_description || r.error)); gTokens[scope] = { access_token: r.access_token, exp: Date.now() + r.expires_in * 1000 }; res(r.access_token); },
         error_callback: (e) => rej(new Error(e.message || e.type || "Google sign-in cancelled")),
       });
-      tc.requestAccessToken({ prompt: gToken ? "" : "consent" });
+      tc.requestAccessToken({ prompt: "consent" });
     });
   }
   function uploadDialog({ title = "", description = "", onDone } = {}) {
@@ -788,7 +790,7 @@
       } catch (e) {
         delete m.dataset.busy; $("#upGo", m).disabled = false; $("#upCancel", m).disabled = false;
         txt.textContent = "✖ " + e.message; toast(e.message, "bad");
-        if (/auth|token|credential/i.test(e.message)) gToken = null;
+        if (/auth|token|credential/i.test(e.message)) { delete gTokens[YT_UPLOAD]; delete gTokens[YT_FULL]; }
       }
     };
   }
@@ -830,6 +832,136 @@
     });
   }
 
+  /* ---------- One-click YouTube channel setup (branding via YouTube Data API) ---------- */
+  const YT_KIT = {
+    channelId: "UCY3ryRcnur5o3bZSLpEIcsQ",
+    banner: "/assets/img/brand/youtube/kavora-youtube-banner-2560x1440.png",
+    watermark: "/assets/img/brand/youtube/kavora-youtube-watermark-150.png",
+    profile: "/assets/img/brand/youtube/kavora-youtube-profile-800.png",
+    description: `📰 Kavora News — ශ්‍රී ලංකාවේ නවතම පුවත් සිංහලෙන් සහ English වලින්.
+
+දේශීය පුවත්, ලෝක පුවත්, දේශපාලන, ව්‍යාපාර, ක්‍රීඩා, තාක්ෂණ සහ විනෝදාස්වාද පුවත් — නිවැරදිව, ඉක්මනින්, සරලව. පුවත් වීඩියෝ, විශේෂ වාර්තා සහ කෙටි පුවත් (Shorts) දිනපතා ඔබ වෙත.
+
+🔔 Subscribe කරලා 🔔 Bell icon එක ඔබන්න — අලුත්ම පුවත් මුලින්ම ඔබට!
+
+Kavora News is an independent Sri Lankan news channel bringing you the latest local and world news, politics, business, sports and technology — in Sinhala and English. Accurate. Fast. Simple.
+
+🌐 Website: https://kavoranewslk.github.io
+📧 පුවතක් තිබේද? / Got a story? kavoranewslkofficial@gmail.com
+
+#KavoraNews #SriLankaNews #SinhalaNews #LankaNews`,
+    keywords: `"Kavora News" "කවෝරා පුවත්" "Sri Lanka news" "Sinhala news" "ශ්‍රී ලංකා පුවත්" "සිංහල පුවත්" "lanka news" "news sinhala" "breaking news sri lanka" "අද පුවත්" "ප්‍රවෘත්ති" "sri lanka today" "කවෝරා"`,
+    playlists: [
+      ["📰 දිනපතා පුවත් | Daily News", "දිනපතා ශ්‍රී ලංකාවේ වැදගත්ම පුවත්. Sri Lanka's most important news, every day."],
+      ["⚡ උණුසුම් පුවත් | Breaking News", "මේ මොහොතේ සිදුවන ප්‍රධාන සිදුවීම්. Breaking news as it happens."],
+      ["🌍 ලෝක පුවත් | World News", "ලොව වටා සිදුවන දේ සිංහලෙන්. World news in Sinhala."],
+      ["🏏 ක්‍රීඩා | Sports", "ක්‍රිකට් සහ අනෙකුත් ක්‍රීඩා පුවත්. Cricket and sports news."],
+      ["💻 තාක්ෂණ | Tech", "අලුත්ම තාක්ෂණ පුවත් සහ tips. The latest tech news and tips."],
+      ["🎙️ විශේෂ වාර්තා | Special Reports", "ගැඹුරින් විග්‍රහ කරන විශේෂ වාර්තා. In-depth special reports."],
+    ],
+  };
+  async function ytApi(token, path, { method = "GET", body, upload = false, headers = {} } = {}) {
+    const r = await fetch(`https://www.googleapis.com/${upload ? "upload/" : ""}youtube/v3/${path}`, {
+      method, body, headers: { Authorization: `Bearer ${token}`, ...(body && typeof body === "string" ? { "Content-Type": "application/json" } : {}), ...headers },
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const reason = j.error?.errors?.[0]?.reason || "";
+      const msg = j.error?.message || `HTTP ${r.status}`;
+      const err = new Error(reason === "accessNotConfigured" || /has not been used|is disabled/i.test(msg) ? "API_DISABLED" : msg.replace(/<[^>]+>/g, ""));
+      err.raw = msg; throw err;
+    }
+    return j;
+  }
+  function ytSetupDialog() {
+    const clientId = SETTINGS.youtube?.google_client_id;
+    if (!clientId) return toast("Paste your Google OAuth Client ID below and Save first", "bad");
+    const m = modal("⚡ Auto-setup YouTube channel", `
+      <div class="note info">Studio will set up <b>@kavoranewstv</b> automatically using the YouTube API. Sign in with the Google account that owns the channel and click <b>Allow</b>.</div>
+      <label class="check"><input type="checkbox" id="ys1" checked> Banner image (2560×1440)</label>
+      <label class="check"><input type="checkbox" id="ys2" checked> Channel description, keywords, country (Sri Lanka), language (Sinhala)</label>
+      <label class="check"><input type="checkbox" id="ys3" checked> Video watermark (subscribe logo on every video)</label>
+      <label class="check"><input type="checkbox" id="ys4" checked> 6 playlists (Daily News, Breaking, World, Sports, Tech, Special Reports)</label>
+      <ol id="ysLog" class="small" style="padding-left:18px;margin:12px 0 0;line-height:1.8"></ol>`,
+    { footer: `<button class="btn" data-x id="ysCancel">Close</button><button class="btn yt" id="ysGo">⚡ Start setup</button>` });
+    const log = (t, cls = "") => { const li = document.createElement("li"); li.innerHTML = t; if (cls) li.style.color = cls; $("#ysLog", m).append(li); return li; };
+    $("#ysGo", m).onclick = async () => {
+      let token;
+      try { token = await googleToken(clientId, YT_FULL); } catch (e) { return toast(e.message, "bad"); }
+      m.dataset.busy = "1"; $("#ysGo", m).disabled = true; $("#ysCancel", m).disabled = true; $("#ysLog", m).innerHTML = "";
+      const ok = (li, t) => { li.innerHTML = "✅ " + t; li.style.color = "var(--ok)"; };
+      const bad = (li, t) => { li.innerHTML = "❌ " + t; li.style.color = "var(--red)"; };
+      let ch, li;
+      try {
+        li = log("⏳ Checking channel…");
+        const r = await ytApi(token, "channels?part=id,snippet,brandingSettings&mine=true");
+        ch = r.items?.[0];
+        if (!ch) throw new Error("This Google account has no YouTube channel. Sign in with the channel's account.");
+        if (ch.id !== YT_KIT.channelId && !confirm(`You signed in to “${ch.snippet.title}” (${ch.id}), not @kavoranewstv. Continue with this channel?`)) throw new Error("Cancelled — sign in with the @kavoranewstv account.");
+        ok(li, `Channel: <b>${esc(ch.snippet.title)}</b>`);
+
+        let bannerUrl = null;
+        if ($("#ys1", m).checked) {
+          li = log("⏳ Uploading banner…");
+          try {
+            const img = await fetch(YT_KIT.banner).then((x) => x.blob());
+            const b = await ytApi(token, "channelBanners/insert?uploadType=media", { method: "POST", upload: true, body: img, headers: { "Content-Type": "image/png" } });
+            bannerUrl = b.url; ok(li, "Banner uploaded");
+          } catch (e) { if (e.message === "API_DISABLED") throw e; bad(li, "Banner: " + esc(e.message)); }
+        }
+        if ($("#ys2", m).checked || bannerUrl) {
+          li = log("⏳ Updating description & settings…");
+          try {
+            const bs = ch.brandingSettings || {};
+            const channel = { ...(bs.channel || {}) };
+            if ($("#ys2", m).checked) Object.assign(channel, { description: YT_KIT.description, keywords: YT_KIT.keywords, country: "LK", defaultLanguage: "si" });
+            const body = { id: ch.id, brandingSettings: { channel, ...(bs.watch ? { watch: bs.watch } : {}), image: { ...(bs.image || {}), ...(bannerUrl ? { bannerExternalUrl: bannerUrl } : {}) } } };
+            if (!Object.keys(body.brandingSettings.image).length) delete body.brandingSettings.image;
+            await ytApi(token, "channels?part=brandingSettings", { method: "PUT", body: JSON.stringify(body) });
+            ok(li, ($("#ys2", m).checked ? "Description, keywords, country &amp; language saved" : "") + (bannerUrl ? ($("#ys2", m).checked ? " + banner applied" : "Banner applied") : ""));
+          } catch (e) { if (e.message === "API_DISABLED") throw e; bad(li, "Settings: " + esc(e.message)); }
+        }
+        if ($("#ys3", m).checked) {
+          li = log("⏳ Setting video watermark…");
+          try {
+            const img = await fetch(YT_KIT.watermark).then((x) => x.blob());
+            const meta = { timing: { type: "offsetFromStart", offsetMs: 0, durationMs: 0 }, position: { type: "corner", cornerPosition: "bottomRight" } };
+            // YouTube expects multipart/related; build it by hand
+            const boundary = "kavora" + Math.random().toString(36).slice(2);
+            const pre = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: image/png\r\n\r\n`;
+            const body = new Blob([pre, img, `\r\n--${boundary}--`]);
+            await ytApi(token, `watermarks/set?channelId=${ch.id}&uploadType=multipart`, { method: "POST", upload: true, body, headers: { "Content-Type": `multipart/related; boundary=${boundary}` } });
+            ok(li, "Watermark set");
+          } catch (e) { if (e.message === "API_DISABLED") throw e; bad(li, "Watermark: " + esc(e.message) + " — set it manually in YouTube Studio → Customization → Branding"); }
+        }
+        if ($("#ys4", m).checked) {
+          li = log("⏳ Creating playlists…");
+          try {
+            const have = new Set(((await ytApi(token, "playlists?part=snippet&mine=true&maxResults=50")).items || []).map((x) => x.snippet.title));
+            let n = 0;
+            for (const [title, description] of YT_KIT.playlists) {
+              if (have.has(title)) continue;
+              await ytApi(token, "playlists?part=snippet,status", { method: "POST", body: JSON.stringify({ snippet: { title, description, defaultLanguage: "si" }, status: { privacyStatus: "public" } }) });
+              n++; li.innerHTML = `⏳ Creating playlists… ${n}`;
+            }
+            ok(li, n ? `${n} playlist(s) created` : "Playlists already exist");
+          } catch (e) { if (e.message === "API_DISABLED") throw e; bad(li, "Playlists: " + esc(e.message)); }
+        }
+        log(`<b>Almost done!</b> YouTube doesn't allow these through the API — do them in <a href="https://studio.youtube.com/channel/${esc(ch.id)}/editing/images" target="_blank">YouTube Studio → Customization</a> (2 min):`);
+        log(`🖼 <b>Profile picture</b> → Branding → Picture → <a href="${YT_KIT.profile}" download>download kavora-youtube-profile-800.png</a>`);
+        log(`🔗 <b>Links</b> → Basic info → Links → Website: <code>${CFG.site}</code> · Contact email: <code>kavoranewslkofficial@gmail.com</code>`);
+        log(`⚙ <b>Upload defaults</b> → see <a href="https://github.com/kavoranewslk/kavoranewslk.github.io/blob/main/assets/img/brand/youtube/README.md" target="_blank">kit README</a>`);
+        toast("YouTube channel set up ✓", "ok");
+      } catch (e) {
+        if (e.message === "API_DISABLED") {
+          log(`❌ <b>YouTube Data API v3 is not enabled</b> in your Google Cloud project. <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=kavoranewslk" target="_blank">Open it → click ENABLE</a>, wait 2 minutes, then try again.`, "var(--red)");
+        } else log("❌ " + esc(e.message), "var(--red)");
+      } finally {
+        delete m.dataset.busy; $("#ysGo", m).disabled = false; $("#ysGo", m).textContent = "↻ Run again"; $("#ysCancel", m).disabled = false;
+      }
+    };
+  }
+
   /* =====================================================
      SETTINGS
      ===================================================== */
@@ -842,6 +974,9 @@
       ${canEdit ? "" : `<div class="note">Only editors and admins can change site settings.</div>`}
       <div class="cols">
         <div>
+          ${canEdit ? `<div class="card" style="border:2px solid #ff0033"><h3>⚡ Auto-setup YouTube channel</h3>
+            <p class="muted small" style="margin:-6px 0 12px">One click: banner, description, keywords, watermark and playlists for <b>@kavoranewstv</b>. Needs the Google OAuth Client ID below.</p>
+            <button class="btn yt" id="sYtSetup" ${yt.google_client_id ? "" : "disabled"}>⚡ Set up my YouTube channel</button></div>` : ""}
           <div class="card"><h3>YouTube channel <span class="pill yt">▶ auto-import</span></h3>
             <p class="muted small" style="margin-top:-6px">New videos on your channel appear on the website automatically (every 30 minutes). No API key needed.</p>
             <label>Channel link, @handle or channel ID
@@ -887,6 +1022,7 @@
     $("#sYLang").value = yt.default_lang || "si";
     if (!canEdit) $$("#view .cols input:not(#sName):not(#sPw), #view select, #sFind").forEach((x) => (x.disabled = true));
 
+    if ($("#sYtSetup")) $("#sYtSetup").onclick = () => ytSetupDialog();
     $("#sFind").onclick = async () => {
       const v = $("#sCh").value.trim(); if (!v) return;
       $("#sChId").innerHTML = `<span class="spin sm"></span> Looking up…`;
