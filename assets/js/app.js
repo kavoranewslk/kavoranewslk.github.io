@@ -52,6 +52,10 @@
       commentRules: "කරුණාකර ගෞරවාන්විතව ලියන්න. අපහාස, වෛරී ප්‍රකාශ සහ spam ඉවත් කෙරේ.", commentsClosed: "මෙම පුවතට අදහස් වසා ඇත.", team: "Kavora කණ්ඩායම",
       listen: "අසන්න", stop: "නවත්වන්න", textSize: "අකුරු ප්‍රමාණය", install: "Kavora News app එක install කරන්න", installBtn: "Install", notNow: "පසුව",
       terms: "භාවිත කොන්දේසි", corrections: "නිවැරදි කිරීම්",
+      menu: "මෙනුව", searchBtn: "සොයන්න", topStories: "ප්‍රධාන පුවත්", tv: "Kavora TV", tvLive: "වීඩියෝ පුවත් · විශේෂ වාර්තා",
+      tvText: "ශ්‍රී ලංකාවේ නවතම වීඩියෝ පුවත්, විශේෂ වාර්තා සහ සම්මුඛ සාකච්ඡා — අපගේ YouTube චැනලයෙන්.", subscribe: "Subscribe කරන්න", watchAll: "සියලු වීඩියෝ →",
+      appTitle: "Kavora News ඔබේ දුරකථනයට", appText: "Install කරන්න — app store අවශ්‍ය නැත. නවතම පුවත් එක tap එකකින්.", typeToSearch: "පුවතක්, මාතෘකාවක් හෝ නමක් ටයිප් කරන්න…", seeAll: "සියලු ප්‍රතිඵල →",
+      pages: "පිටු", followUs: "අපව follow කරන්න", appearance: "පෙනුම", language: "භාෂාව", endOfStory: "පුවතේ අවසානය",
     },
     en: {
       tagline: "Sri Lanka's latest news, all in one place",
@@ -79,6 +83,10 @@
       commentRules: "Please be respectful. Abuse, hate speech and spam are removed.", commentsClosed: "Comments are closed for this story.", team: "Kavora team",
       listen: "Listen", stop: "Stop", textSize: "Text size", install: "Install the Kavora News app", installBtn: "Install", notNow: "Not now",
       terms: "Terms of use", corrections: "Corrections",
+      menu: "Menu", searchBtn: "Search", topStories: "Top stories", tv: "Kavora TV", tvLive: "Video news · Special reports",
+      tvText: "Sri Lanka's latest video news, special reports and interviews — on our YouTube channel.", subscribe: "Subscribe", watchAll: "All videos →",
+      appTitle: "Kavora News on your phone", appText: "Install it — no app store needed. The latest news in one tap.", typeToSearch: "Type a story, topic or name…", seeAll: "See all results →",
+      pages: "Pages", followUs: "Follow us", appearance: "Appearance", language: "Language", endOfStory: "End of story",
     },
   };
 
@@ -135,6 +143,9 @@
     rss: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="19" r="2.2"/><path d="M3 10.5v3a7.5 7.5 0 0 1 7.5 7.5h3A10.5 10.5 0 0 0 3 10.5Zm0-6v3A13.5 13.5 0 0 1 16.5 21h3A16.5 16.5 0 0 0 3 4.5Z"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.3-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
   const LOGO_IMG = (dark = false) => `<img class="logo-img${dark ? "" : " lt"}" src="${BASE}assets/img/brand/kavora-logo-horizontal${dark ? "-dark" : ""}.svg" alt="Kavora News" width="336" height="55">`;
 
@@ -191,14 +202,17 @@
   function renderHeader() {
     const h = $("#kn-header"); if (!h) return;
     const cats = [...new Set([...CATS, ...pool().map((i) => i.category)])];
-    const nav = [`<a href="${BASE}" class="${!curCat && page === "home" && !params.get("q") ? "on" : ""}">${t("home")}</a>`]
-      .concat(cats.map((c) => `<a href="${BASE}?cat=${c}" class="${curCat === c ? "on" : ""}">${esc(t(c))}</a>`))
-      .concat(VIDS.length ? [`<a href="${BASE}?cat=videos" class="nav-vid ${curCat === "videos" ? "on" : ""}">${I.play}${t("videos")}</a>`] : []).join("");
+    const home = !curCat && page === "home" && !params.get("q");
+    const nav = [`<a href="${BASE}" class="${home ? "on" : ""}">${t("home")}</a>`]
+      .concat(cats.map((c) => `<a href="${BASE}?cat=${c}" class="${curCat === c ? "on" : ""}" style="--c:var(--c-${esc(c)}, var(--brand))">${esc(t(c))}</a>`))
+      .concat([`<a href="${VIDS.length ? `${BASE}?cat=videos` : esc(SITE.social.youtube || "#")}" ${VIDS.length ? "" : 'target="_blank" rel="noopener"'} class="nav-vid ${curCat === "videos" ? "on" : ""}">${I.play}${t("videos")}</a>`]).join("");
+    const mini = Object.entries(SITE.social).filter(([, u]) => u).map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${k}">${I[k]}</a>`).join("");
     h.innerHTML = `
       <a class="skip" href="#main">Skip to content</a>
       <div class="topbar"><div class="wrap">
-        <div class="left"><span>${esc(fullDate())}</span></div>
+        <div class="left"><span class="tb-date">${esc(fullDate())}</span><span class="tb-wx" hidden></span><span class="tb-fx" hidden></span></div>
         <div class="right">
+          <span class="tb-social hide-sm">${mini}</span>
           <div class="seg" role="group" aria-label="Language">
             <button data-lang="si" lang="si" class="${lang === "si" ? "on" : ""}">සිං</button><button data-lang="en" class="${lang === "en" ? "on" : ""}">EN</button>
           </div>
@@ -206,27 +220,92 @@
         </div>
       </div></div>
       <header class="masthead"><div class="wrap">
+        <div class="mh-l">
+          <button class="mh-btn" data-open="menu" aria-label="${t("menu")}">${I.menu}<span>${t("menu")}</span></button>
+          <button class="mh-btn hide-sm" data-open="search" aria-label="${t("searchBtn")}">${I.search}<span>${t("searchBtn")}</span></button>
+        </div>
         <a class="logo" href="${BASE}" aria-label="Kavora News home">
           <span class="logo-stack">${LOGO_IMG()}${LOGO_IMG(true).replace('class="logo-img"', 'class="logo-img dk"')}<small>${t("tagline")}</small></span></a>
-        <form class="search" role="search" action="${BASE}">
-          <label class="sr-only" for="q">${t("search")}</label>
-          <input id="q" name="q" type="search" placeholder="${t("search")}" value="${esc(params.get("q") || "")}" autocomplete="off">
-          <button aria-label="Search">${I.search}</button>
-        </form>
+        <div class="mh-r">
+          <button class="mh-btn only-sm" data-open="search" aria-label="${t("searchBtn")}">${I.search}</button>
+          ${SITE.social.youtube ? `<a class="tv-btn" href="${esc(SITE.social.youtube)}" target="_blank" rel="noopener"><span class="rec"></span>${I.youtube}<b>Kavora TV</b></a>` : ""}
+        </div>
       </div></header>
-      <nav class="nav" aria-label="Sections"><div class="wrap">${nav}</div></nav>
+      <nav class="nav" aria-label="Sections"><div class="wrap">
+        <a class="nav-mini" href="${BASE}" aria-label="Kavora News"><img src="${BASE}assets/img/brand/kavora-icon.svg" alt="" width="30" height="30"></a>
+        <div class="nav-links">${nav}</div>
+        <button class="nav-search" data-open="search" aria-label="${t("searchBtn")}">${I.search}</button>
+      </div></nav>
       <div class="ticker" hidden><div class="wrap"><span class="label">${t("breaking")}</span><div class="track"><div class="items"></div></div></div></div>`;
 
     $$(".seg button", h).forEach((b) => b.addEventListener("click", () => switchLang(b.dataset.lang)));
-    $("#themeBtn").addEventListener("click", () => {
-      const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      store.set("kn-theme", th); applyTheme(th);
-    });
+    $("#themeBtn").addEventListener("click", toggleTheme);
     applyTheme(document.documentElement.dataset.theme || "light");
+    $$("[data-open=search]", h).forEach((b) => b.onclick = openSearch);
+    $$("[data-open=menu]", h).forEach((b) => b.onclick = openDrawer);
 
     const navEl = $(".nav", h);
     new IntersectionObserver(([e]) => navEl.classList.toggle("stuck", !e.isIntersecting)).observe($(".masthead", h));
     const on = $(".nav a.on", h); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
+    queueMicrotask(fillTopbar);
+  }
+  function toggleTheme() {
+    const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    store.set("kn-theme", th); applyTheme(th);
+  }
+
+  /* search overlay — instant results */
+  function openSearch() {
+    if ($(".search-ov")) return;
+    const ov = document.createElement("div"); ov.className = "search-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = `<div class="so-box"><form class="so-form" role="search" action="${BASE}">${I.search}
+        <input name="q" type="search" placeholder="${t("typeToSearch")}" autocomplete="off" value="${esc(params.get("q") || "")}" aria-label="${t("search")}">
+        <button type="button" class="so-x" aria-label="${t("close")}">${I.close}</button></form>
+      <div class="so-res"></div></div>`;
+    document.body.append(ov); document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => ov.classList.add("show"));
+    const inp = $("input", ov), res = $(".so-res", ov);
+    const close = () => { ov.classList.remove("show"); document.body.style.overflow = ""; setTimeout(() => ov.remove(), 200); removeEventListener("keydown", key); };
+    const key = (e) => { if (e.key === "Escape") close(); };
+    addEventListener("keydown", key);
+    ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".so-x")) close(); });
+    const run = () => {
+      const q = inp.value.trim().toLowerCase();
+      const items = all().sort((a, b) => (b.published || "").localeCompare(a.published || ""));
+      let list;
+      if (!q) list = items.filter((i) => i.lang === lang).slice(0, 5);
+      else { const w = q.split(/\s+/); list = items.filter((i) => { const s = `${i.title} ${i.summary} ${i.author} ${t(i.category)} ${i.category}`.toLowerCase(); return w.every((x) => s.includes(x)); }).slice(0, 7); }
+      res.innerHTML = (q ? "" : `<div class="so-h">${t("latest")}</div>`) + (list.length ? list.map((i) => `<a class="so-item" href="${esc(i.link)}"><span class="so-th">${ph(i)}${img(i)}</span><span><small style="--c:var(--c-${esc(i.category)}, var(--brand))">${esc(t(i.category))} · ${ago(i.published)}</small><b>${esc(i.title)}</b></span></a>`).join("")
+        : `<p class="so-empty">${t("noResults")} — ${t("tryOther")}</p>`) + (q && list.length ? `<a class="so-all" href="${BASE}?q=${encodeURIComponent(inp.value.trim())}">${t("seeAll")}</a>` : "");
+    };
+    inp.addEventListener("input", run); run(); setTimeout(() => inp.focus(), 60);
+  }
+
+  /* mobile / menu drawer */
+  function openDrawer() {
+    if ($(".drawer")) return;
+    const cats = [...new Set([...CATS, ...pool().map((i) => i.category)])];
+    const d = document.createElement("div"); d.className = "drawer";
+    d.innerHTML = `<div class="dr-panel" role="dialog" aria-modal="true" aria-label="${t("menu")}">
+        <div class="dr-head"><img src="${BASE}assets/img/brand/kavora-logo-horizontal-dark.svg" alt="Kavora News" height="34"><button class="dr-x" aria-label="${t("close")}">${I.close}</button></div>
+        <button class="dr-search" data-open="search">${I.search}<span>${t("search")}</span></button>
+        <div class="dr-h">${t("sections")}</div>
+        <nav class="dr-nav"><a href="${BASE}">${t("home")}${I.arrow}</a>${cats.map((c) => `<a href="${BASE}?cat=${c}" style="--c:var(--c-${esc(c)}, var(--brand))"><i></i>${esc(t(c))}${I.arrow}</a>`).join("")}
+          <a href="${VIDS.length ? `${BASE}?cat=videos` : esc(SITE.social.youtube || "#")}"><i style="background:#ff0033"></i>${t("videos")}${I.arrow}</a></nav>
+        <div class="dr-h">${t("pages")}</div>
+        <nav class="dr-nav sm"><a href="${BASE}about.html">${t("about")}</a><a href="${BASE}contact.html">${t("contact")}</a><a href="${BASE}privacy.html">${t("privacy")}</a><a href="${BASE}terms.html">${t("terms")}</a></nav>
+        <div class="dr-row"><div><div class="dr-h">${t("language")}</div><div class="seg dark"><button data-lang="si" class="${lang === "si" ? "on" : ""}">සිංහල</button><button data-lang="en" class="${lang === "en" ? "on" : ""}">English</button></div></div>
+          <div><div class="dr-h">${t("appearance")}</div><button class="dr-theme">${document.documentElement.dataset.theme === "dark" ? I.sun : I.moon}</button></div></div>
+        <div class="dr-h">${t("followUs")}</div>${socialLinks()}
+      </div>`;
+    document.body.append(d); document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => d.classList.add("show"));
+    const close = () => { d.classList.remove("show"); document.body.style.overflow = ""; setTimeout(() => d.remove(), 260); };
+    d.addEventListener("click", (e) => { if (e.target === d || e.target.closest(".dr-x")) close(); });
+    $(".dr-search", d).onclick = () => { close(); setTimeout(openSearch, 220); };
+    $$(".dr-row .seg button", d).forEach((b) => b.onclick = () => { close(); switchLang(b.dataset.lang); });
+    $(".dr-theme", d).onclick = (e) => { toggleTheme(); e.currentTarget.innerHTML = document.documentElement.dataset.theme === "dark" ? I.sun : I.moon; };
+    addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); removeEventListener("keydown", k); } });
   }
 
   function switchLang(l) {
@@ -244,23 +323,28 @@
 
   function renderFooter() {
     const f = $("#kn-footer"); if (!f) return;
-    const latest = pool().slice(0, 5);
+    const latest = pool().slice(0, 4);
     f.innerHTML = `
-      <footer class="footer"><div class="wrap">
+      <footer class="footer">
+        <div class="ft-top"><div class="wrap">
+          <a class="foot-logo" href="${BASE}">${LOGO_IMG(true)}</a>
+          <p class="ft-tag">${t("tagline")}</p>
+          ${SITE.social.youtube ? `<a class="tv-btn big" href="${esc(SITE.social.youtube)}" target="_blank" rel="noopener"><span class="rec"></span>${I.youtube}<b>${t("subscribe")}</b></a>` : ""}
+        </div></div>
+        <div class="wrap">
         <div class="cols">
-          <div><a class="logo foot-logo" href="${BASE}">${LOGO_IMG(true)}</a>
-            <p>${t("footAbout")}</p>${socialLinks()}</div>
-          <div><h4>${t("sections")}</h4><ul>${CATS.map((c) => `<li><a href="${BASE}?cat=${c}">${t(c)}</a></li>`).join("")}</ul></div>
+          <div><h4>Kavora News</h4><p>${t("footAbout")}</p>${socialLinks()}</div>
+          <div><h4>${t("sections")}</h4><ul>${CATS.map((c) => `<li><a href="${BASE}?cat=${c}">${t(c)}</a></li>`).join("")}<li><a href="${VIDS.length ? `${BASE}?cat=videos` : esc(SITE.social.youtube || "#")}">${t("videos")}</a></li></ul></div>
           <div><h4>${t("info")}</h4><ul>
             <li><a href="${BASE}about.html">${t("about")}</a></li>
             <li><a href="${BASE}contact.html">${t("contact")}</a></li>
-            <li><a href="${BASE}privacy.html">${t("privacy")}</a></li>
-            <li><a href="${BASE}terms.html">${t("terms")}</a></li>
+            <li><a href="${BASE}terms.html#corrections">${t("corrections")}</a></li>
             <li><a href="${BASE}feed.xml">${t("rss")}</a></li>
-            ${SITE.email ? `<li><a href="mailto:${SITE.email}">${t("sendNews")}</a></li>` : ""}</ul></div>
-          <div><h4>${t("latest")}</h4><ul class="foot-latest">${latest.map((i) => `<li><a href="${esc(i.link)}">${esc(i.title)}</a></li>`).join("")}</ul></div>
+            ${SITE.email ? `<li><a href="${BASE}contact.html#tip">${t("sendNews")}</a></li>` : ""}</ul></div>
+          <div><h4>${t("latest")}</h4><ul class="foot-latest">${latest.map((i) => `<li><a href="${esc(i.link)}">${esc(i.title)}</a><time datetime="${esc(i.published)}">${ago(i.published)}</time></li>`).join("")}</ul></div>
         </div>
-        <div class="bottom"><span>© ${new Date().getFullYear()} Kavora News. ${t("rights")}</span><span>kavoranewslk.github.io</span></div>
+        <div class="bottom"><span>© ${new Date().getFullYear()} Kavora News. ${t("rights")}</span>
+          <span class="legal"><a href="${BASE}privacy.html">${t("privacy")}</a><a href="${BASE}terms.html">${t("terms")}</a><a href="${BASE}contact.html">${t("contact")}</a></span></div>
       </div></footer>
       <button class="to-top" aria-label="${t("toTop")}">${I.up}</button>`;
     const tt = $(".to-top", f);
@@ -276,23 +360,25 @@
       ${i.read_min ? `<span class="sep"></span><span>${t("minRead", i.read_min)}</span>` : ""}</div>`;
   const badge = (i) => `<span class="badge">${esc(t(i.category))}</span>`;
 
+  const cc = (i) => `style="--c:var(--c-${esc(i.category)}, var(--brand))"`;
+  const kicker = (i) => `<span class="kicker">${i.breaking ? `<em>${t("breaking")}</em>` : ""}${esc(t(i.category))}</span>`;
   const card = (i, { cls = "", showBadge = true, summary = true } = {}) => `
-    <article class="card ${cls}">
-      <div class="thumb">${ph(i)}${img(i)}</div>${showBadge ? badge(i) : ""}
-      <div class="card-body">
+    <article class="card ${cls}" ${cc(i)}>
+      <div class="thumb">${ph(i)}${img(i)}</div>
+      <div class="card-body">${showBadge ? kicker(i) : ""}
         <h3><a class="stretched" href="${esc(i.link)}">${esc(i.title)}</a></h3>
         ${summary && i.summary ? `<p>${esc(i.summary)}</p>` : ""}
         ${meta(i)}
       </div>
     </article>`;
   const heroCard = (i) => `
-    <article class="card hero-main">
+    <article class="card hero-main" ${cc(i)}>
       <div class="thumb">${ph(i)}${img(i)}</div><div class="overlay"></div>${badge(i)}
       <div class="card-body"><h3><a class="stretched" href="${esc(i.link)}">${esc(i.title)}</a></h3>
         ${i.summary ? `<p>${esc(i.summary)}</p>` : ""}${meta(i)}</div>
     </article>`;
   const listItem = (i) => `
-    <div class="list-item"><div class="lt">${ph(i)}${img(i)}</div>
+    <div class="list-item" ${cc(i)}><div class="lt">${ph(i)}${img(i)}</div>
       <div><h4><a class="stretched" href="${esc(i.link)}">${esc(i.title)}</a></h4>${meta(i, false)}</div></div>`;
 
   const vCard = (v) => `
@@ -347,16 +433,26 @@
     try { const c = JSON.parse(store.get(key) || "null"); if (c && Date.now() - c.t < ttl) return c.v; } catch {}
     const v = await fn(); if (v) store.set(key, JSON.stringify({ t: Date.now(), v })); return v;
   };
-  function lkWidget() {
+  function lkWidget(strip = false) {
     queueMicrotask(fillLk);
+    if (strip) return `<section class="lk-today lk-strip"><div class="lk-title"><h3>${t("lkToday")}</h3><div class="lk-date">${fullDate()}</div></div><div class="lk-body"><div class="sk" style="height:64px"></div></div></section>`;
     return `<section class="widget lk-today"><h3>${t("lkToday")}</h3><div class="lk-date">${fullDate()}</div><div class="lk-body"><div class="sk" style="height:150px"></div></div></section>`;
   }
-  async function fillLk() {
+  async function fillTopbar() {
+    const [wx, fx] = await getLK();
+    const w = $(".tb-wx"), f = $(".tb-fx");
+    if (w && wx && wx[0]) { const k = WX[wx[0].c] || WX[Math.floor(wx[0].c / 10) * 10] || ["🌡️"]; w.innerHTML = `${k[0]} ${t("cities").colombo} <b>${Math.round(wx[0].t)}°C</b>`; w.hidden = false; }
+    if (f && fx) { f.innerHTML = `USD <b>රු. ${fx.lkr.toFixed(2)}</b>`; f.hidden = false; }
+  }
+  function getLK() {
     if (!LK) LK = Promise.all([
       cached("kn-wx", 30 * 60e3, () => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map((c) => c[1]).join(",")}&longitude=${CITIES.map((c) => c[2]).join(",")}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=Asia%2FColombo`).then((r) => r.ok ? r.json() : null).then((j) => j && (Array.isArray(j) ? j : [j]).map((x) => ({ t: x.current.temperature_2m, c: x.current.weather_code, hi: x.daily.temperature_2m_max[0], lo: x.daily.temperature_2m_min[0], p: x.daily.precipitation_probability_max[0] }))).catch(() => null)),
       cached("kn-fx", 6 * 3600e3, () => fetch("https://open.er-api.com/v6/latest/USD").then((r) => r.ok ? r.json() : null).then((j) => j && j.result === "success" ? { lkr: j.rates.LKR, r: j.rates, at: j.time_last_update_unix } : null).catch(() => null)),
     ]);
-    const [wx, fx] = await LK;
+    return LK;
+  }
+  async function fillLk() {
+    const [wx, fx] = await getLK();
     const html = [];
     if (wx) html.push(`<div class="lk-h">${t("weather")}</div><ul class="wx">${wx.map((w, i) => { const k = WX[w.c] || WX[Math.floor(w.c / 10) * 10] || ["🌡️", "", ""]; return `<li title="${esc(lang === "si" ? k[1] : k[2])}${w.p != null ? ` · ☔ ${w.p}%` : ""}"><span class="ic">${k[0]}</span><b>${t("cities")[CITIES[i][0]]}</b><span class="tmp">${Math.round(w.t)}°</span><small>${Math.round(w.hi)}° / ${Math.round(w.lo)}°</small></li>`; }).join("")}</ul>`);
     if (fx) { const cur = [["USD", "🇺🇸", 1], ["EUR", "🇪🇺"], ["GBP", "🇬🇧"], ["INR", "🇮🇳"], ["AED", "🇦🇪"], ["JPY", "🇯🇵"]]; html.push(`<div class="lk-h">${t("rates")} <small>${t("ratesNote")}</small></div><ul class="fx">${cur.map(([c, f]) => { const v = fx.lkr / fx.r[c]; return `<li><span>${f} ${c}</span><b>${v >= 10 ? v.toFixed(2) : v.toFixed(3)}</b></li>`; }).join("")}</ul>`); }
@@ -468,18 +564,18 @@
   });
 
   /* ---------- 9. Pages ---------- */
-  function sidebarHTML(items) {
+  function sidebarHTML(items, row = false) {
     const counts = {};
     items.forEach((i) => (counts[i.category] = (counts[i.category] || 0) + 1));
     return `
-      ${items.length ? `<section class="widget"><h3>${t("latest")}</h3><ol class="latest-list">
+      ${items.length && !row ? `<section class="widget"><h3>${t("latest")}</h3><ol class="latest-list">
         ${items.slice(0, 8).map((i) => `<li><a href="${esc(i.link)}">${esc(i.title)}</a><time datetime="${esc(i.published)}">${ago(i.published)}</time></li>`).join("")}
       </ol></section>` : ""}
       ${Object.keys(counts).length ? `<section class="widget"><h3>${t("sectionsW")}</h3><div class="chips">
         ${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<a class="chip ${curCat === c ? "on" : ""}" href="${BASE}?cat=${c}">${esc(t(c))}<span class="n">${n}</span></a>`).join("")}
       </div></section>` : ""}
       ${mostReadWidget()}
-      ${lkWidget()}
+      ${page === "home" && !curCat && !params.get("q") ? "" : lkWidget()}
       <section class="widget newsletter"><h3>${t("follow")}</h3><p>${t("followText")}</p>${socialLinks()}</section>`;
   }
 
@@ -501,35 +597,68 @@
     };
     const recent = (i) => Date.now() - new Date(i.published) < 3 * 86400e3;
     const lead = take(1, (i) => i.featured && recent(i))[0] || take(1, (i) => !!i.image)[0] || take(1)[0];
-    const side = take(2);
+    const side = take(4);
+    const topRail = side.length ? `<aside class="top-rail"><div class="tr-h"><span class="live-dot"></span>${t("topStories")}</div>
+        <ol>${side.map((i, n) => `<li ${cc(i)}><a href="${esc(i.link)}">${n === 0 && i.image ? `<span class="tr-img">${ph(i)}${img(i)}</span>` : ""}<span class="tr-n">${n + 1}</span><span class="tr-t">${kicker(i)}<b>${esc(i.title)}</b><time datetime="${esc(i.published)}">${ago(i.published)}</time></span></a></li>`).join("")}</ol></aside>` : "";
 
-    let html = `<div class="wrap"><div class="layout"><div>
-      <section class="hero ${side.length ? "" : "solo"}">${heroCard(lead)}${side.length ? `<div class="hero-side ${side.length === 1 ? "single" : ""}">${side.map((i) => card(i, { summary: side.length === 1 })).join("")}</div>` : ""}</section>`;
+    let html = `<div class="wrap">
+      <section class="front ${side.length ? "" : "solo"}">${heroCard(lead)}${topRail}</section>
+      ${lkWidget(true)}
+      <div class="layout"><div>`;
 
-    // Latest grid (next 6 stories)
+    const mainStart = html.length;
     const latest = take(6);
     if (latest.length) html += `<section class="section">${sectionHead(t("latest"))}<div class="grid ${["", "one", "two", ""][latest.length] || ""}">${latest.map((i) => card(i)).join("")}</div></section>`;
-    html += videoSection(4);
 
-    // Category blocks (only when there's enough left)
     const cats = [...new Set(items.map((i) => i.category))];
     for (const c of cats) {
       const left = items.filter((i) => !used.has(i.id) && i.category === c);
       if (left.length < 2) continue;
       const big = take(1, (i) => i.category === c && !!i.image)[0] || take(1, (i) => i.category === c)[0];
       const rest = take(4, (i) => i.category === c);
-      html += `<section class="section">${sectionHead(t(c), `${BASE}?cat=${c}`)}
+      html += `<section class="section" style="--c:var(--c-${esc(c)}, var(--brand))">${sectionHead(t(c), `${BASE}?cat=${c}`)}
         <div class="cat-block">${card(big, { showBadge: false })}<div class="list">${rest.map(listItem).join("")}</div></div></section>`;
     }
-
     const remaining = items.filter((i) => !used.has(i.id));
     if (remaining.length) {
       html += `<section class="section">${sectionHead(t("allNews"))}<div class="grid" id="moreGrid"></div>
         <div class="load-more"><button class="btn ghost" id="moreBtn">${t("loadMore")}</button></div></section>`;
     }
-    html += `</div><aside class="sidebar">${sidebarHTML(items)}</aside></div></div>`;
+    if (html.length === mainStart) html = html.replace(/<div class="layout"><div>$/, "") + `<section class="widget-row">${sidebarHTML(items, true)}</section></div>`;
+    else html += `</div><aside class="sidebar">${sidebarHTML(items)}</aside></div></div>`;
+    html += `
+      ${tvBand()}
+      <div class="wrap">${appBand()}</div>`;
     main.innerHTML = html;
     if (remaining.length) paginate(remaining, $("#moreGrid"), $("#moreBtn"), 9);
+    bindAppBand();
+  }
+
+  /* Kavora TV — dark video band (videos, or a channel promo when there are none yet) */
+  function tvBand() {
+    const v = vpool().slice(0, 5), yt = SITE.social.youtube;
+    if (!v.length && !yt) return "";
+    const head = `<div class="tv-head"><div><span class="tv-logo"><span class="rec"></span>${t("tv")}</span><p>${t("tvLive")}</p></div>
+      ${yt ? `<a class="tv-btn" href="${esc(yt)}" target="_blank" rel="noopener">${I.youtube}<b>${t("subscribe")}</b></a>` : ""}</div>`;
+    if (!v.length) return `<section class="tv-band"><div class="wrap">${head}
+      <a class="tv-promo" href="${esc(yt)}" target="_blank" rel="noopener"><span class="tp-img"><img src="${BASE}assets/img/brand/youtube/kavora-youtube-banner-2560x1440.jpg" alt="Kavora News YouTube" loading="lazy"></span>
+        <span class="tp-body"><span class="tp-play">${I.play}</span><b>@kavoranewstv</b><span class="tp-txt">${t("tvText")}</span><span class="tp-cta">YouTube ${I.arrow}</span></span></a></div></section>`;
+    const [big, ...rest] = v;
+    return `<section class="tv-band"><div class="wrap">${head}<div class="tv-grid">
+      <button class="tv-main vplay" data-yt="${esc(big.youtube_id)}" data-title="${esc(big.title)}"><span class="thumb"><img src="${esc(big.thumbnail || ytThumb(big.youtube_id))}" alt="" loading="lazy"></span><span class="tp-play">${I.play}</span><b>${esc(big.title)}</b></button>
+      <div class="tv-list">${rest.map((x) => `<button class="tv-item vplay" data-yt="${esc(x.youtube_id)}" data-title="${esc(x.title)}"><span class="thumb"><img src="${esc(x.thumbnail || ytThumb(x.youtube_id))}" alt="" loading="lazy"><span class="mini-play">${I.play}</span></span><b>${esc(x.title)}</b></button>`).join("")}
+        ${VIDS.length > 5 ? `<a class="tv-more" href="${BASE}?cat=videos">${t("watchAll")}</a>` : ""}</div></div></div></section>`;
+  }
+  function appBand() {
+    return `<section class="app-band"><img src="${BASE}assets/img/apple-touch-icon.png" alt="" width="64" height="64">
+      <div><b>${t("appTitle")}</b><p>${t("appText")}</p></div>
+      <div class="ab-act"><button class="btn" id="abInstall" hidden>${t("installBtn")}</button>${socialLinks()}</div></section>`;
+  }
+  function bindAppBand() {
+    const b = $("#abInstall"); if (!b) return;
+    const show = () => { if (deferredInstall) b.hidden = false; };
+    show(); addEventListener("beforeinstallprompt", () => setTimeout(show, 0));
+    b.onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; b.hidden = true; };
   }
 
   function renderVideos(main) {
@@ -603,6 +732,13 @@
   }
 
   function renderArticleExtras() {
+    const cat = document.body.dataset.cat; if (cat) document.body.style.setProperty("--c", `var(--c-${cat}, var(--brand))`);
+    const prose = $(".article .prose");
+    if (prose && !$(".end-card")) {
+      const aL = document.documentElement.lang === "en" ? "en" : "si", L = (k) => T[aL][k];
+      prose.insertAdjacentHTML("afterend", `<div class="end-mark"><span>${L("endOfStory")}</span></div>
+        ${SITE.social.youtube ? `<a class="end-card" href="${esc(SITE.social.youtube)}" target="_blank" rel="noopener"><span class="ec-ic">${I.youtube}</span><span><b>${L("tv")}</b><small>${L("tvText")}</small></span><span class="tv-btn">${L("subscribe")}</span></a>` : ""}`);
+    }
     mountArticleTools(); mountComments();
     const bar = document.createElement("div"); bar.className = "progress"; document.body.append(bar);
     const art = $(".article");

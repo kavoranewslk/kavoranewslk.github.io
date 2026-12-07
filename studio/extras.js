@@ -100,6 +100,7 @@
     const a = $('#nav a[data-r="comments"]'); if (!a) return;
     let b = $(".nav-badge", a); if (!b) { b = document.createElement("span"); b.className = "nav-badge"; a.append(b); }
     b.textContent = count || ""; b.hidden = !count;
+    const dot = document.querySelector("#bellBtn .dot"); if (dot) { dot.hidden = !count; dot.textContent = count > 9 ? "9+" : count || ""; }
   };
   window.KVComments = async function () {
     const v = K().view(), sb = K().sb, cfg = K().SETTINGS.comments || { enabled: true, moderation: "manual" };

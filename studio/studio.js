@@ -147,7 +147,7 @@
     ME = prof;
     await loadSettings();
     $("#login").hidden = true; $("#boot").hidden = true; $("#app").hidden = false;
-    $("#me").innerHTML = `<span class="av">${esc((ME.display_name || ME.email)[0].toUpperCase())}</span><div>${esc(ME.display_name || ME.email)}<span class="role">${esc(ME.role)}</span></div>`;
+    $("#me").innerHTML = `<span class="av">${esc((ME.display_name || ME.email)[0].toUpperCase())}</span><div><b>${esc(ME.display_name || ME.email.split("@")[0])}</b><span class="role">${esc(ME.role)} · ${esc(ME.email)}</span></div>`;
     $$("[data-admin]").forEach((a) => (a.hidden = ME.role !== "admin"));
     route();
     refreshBuild();
@@ -187,8 +187,11 @@
     if (!ME) return;
     const [r = "dashboard", arg] = location.hash.replace(/^#\/?/, "").split("/");
     const name = ROUTES[r] ? r : "dashboard";
-    $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === name || (name === "edit" && a.dataset.r === "articles")));
+    $$("#nav a, .side-new").forEach((a) => a.classList.toggle("on", a.dataset.r === name || (name === "edit" && a.dataset.r === "articles")));
     $("#pageTitle").textContent = TITLES[name];
+    const grp = $(`#nav a[data-r="${name === "edit" || name === "new" ? "articles" : name}"]`);
+    let h = grp && grp.previousElementSibling; while (h && !h.classList.contains("nav-h")) h = h.previousElementSibling;
+    $("#pageCrumb").textContent = `Kavora Studio${h ? " / " + h.textContent : ""}`;
     document.title = `${TITLES[name]} · Kavora Studio`;
     $("#side").classList.remove("open");
     const fresh = view().cloneNode(false); view().replaceWith(fresh);   // drop old page listeners
@@ -205,48 +208,172 @@
   });
   addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   $("#menuBtn").addEventListener("click", () => $("#side").classList.toggle("open"));
+  $("#scrim").addEventListener("click", () => $("#side").classList.remove("open"));
+
+  /* ---------- theme ---------- */
+  const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const setTheme = (th) => { document.documentElement.dataset.theme = th; try { localStorage.setItem("kv-theme", th); } catch {} $("#themeBtn").innerHTML = th === "dark" ? SUN : MOON; };
+  setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  const toggleTheme = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  $("#themeBtn").addEventListener("click", toggleTheme);
+
+  /* ---------- command palette (Ctrl/⌘ K) ---------- */
+  const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  addEventListener("keydown", (e) => {
+    if (!ME) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); cmdk(); return; }
+    if (typing(e) || e.ctrlKey || e.metaKey || e.altKey || $(".modal, .cmdk-ov")) return;
+    if (e.key === "n" || e.key === "N") { e.preventDefault(); location.hash = "#/new"; }
+    if (e.key === "/") { e.preventDefault(); cmdk(); }
+  });
+  $("#cmdkBtn").addEventListener("click", () => cmdk());
+  function cmdk() {
+    if ($(".cmdk-ov")) return;
+    const ACTIONS = [
+      ...$$("#nav a[data-r]").filter((a) => !a.hidden).map((a) => ({ g: "Go to", t: a.textContent.trim(), ic: a.querySelector("i")?.innerHTML || "", run: () => (location.hash = a.getAttribute("href")) })),
+      { g: "Actions", t: "New article", k: "N", ic: "＋", run: () => (location.hash = "#/new") },
+      { g: "Actions", t: "Add YouTube video", ic: "▶", run: () => { location.hash = "#/videos"; setTimeout(() => addVideoDialog(), 300); } },
+      { g: "Actions", t: "Sync YouTube channel now", ic: "⟳", run: async () => { const r = await fn("youtube_sync"); r.ok ? toast(`YouTube: ${r.added} new video(s)`, "ok") : toast(r.error, "bad"); } },
+      { g: "Actions", t: "Rebuild website", ic: "🚀", run: () => rebuild() },
+      { g: "Actions", t: "Make a social post", ic: "📱", run: () => (location.hash = "#/social") },
+      { g: "Actions", t: "Toggle dark mode", ic: "◐", run: toggleTheme },
+      { g: "Actions", t: "View website", ic: "↗", run: () => open("/", "_blank") },
+      { g: "Actions", t: "Sign out", ic: "⎋", run: () => $("#logoutBtn").click() },
+    ];
+    const ov = document.createElement("div"); ov.className = "cmdk-ov";
+    ov.innerHTML = `<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmdk-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input placeholder="Search articles, pages and actions…" aria-label="Search"><kbd>Esc</kbd></div>
+      <div class="cmdk-list"></div>
+      <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span><span><kbd>N</kbd> new article</span></div></div>`;
+    document.body.append(ov); requestAnimationFrame(() => ov.classList.add("show"));
+    const inp = $("input", ov), list = $(".cmdk-list", ov);
+    let items = [], sel = 0, arts = [], seq = 0;
+    const close = () => { ov.remove(); };
+    const draw = () => {
+      const q = inp.value.trim().toLowerCase();
+      const acts = ACTIONS.filter((a) => !q || a.t.toLowerCase().includes(q));
+      items = [...arts.map((a) => ({ g: "Articles", t: a.title, sub: `${a.lang.toUpperCase()} · ${statusOf(a)}`, ic: a.lang.toUpperCase(), art: true, run: () => (location.hash = `#/edit/${a.id}`) })), ...acts];
+      sel = Math.min(sel, Math.max(0, items.length - 1));
+      let g = "";
+      list.innerHTML = items.length ? items.map((it, i) => `${it.g !== g ? `<div class="cmdk-g">${(g = it.g)}</div>` : ""}<button class="cmdk-it ${i === sel ? "on" : ""}" data-i="${i}"><span class="ci ${it.art ? "art" : ""}">${it.ic}</span><span class="ct">${esc(it.t)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>${it.k ? `<kbd>${it.k}</kbd>` : ""}</button>`).join("") : `<div class="cmdk-empty">No results for “${esc(inp.value)}”</div>`;
+      const on = $(".cmdk-it.on", list); on && on.scrollIntoView({ block: "nearest" });
+    };
+    const search = debounce(async () => {
+      const q = inp.value.trim(), my = ++seq;
+      if (q.length < 2) { arts = []; draw(); return; }
+      const { data } = await sb.from("articles").select("id,title,lang,status,published_at").ilike("title", `%${q.replace(/[%,()]/g, " ")}%`).order("updated_at", { ascending: false }).limit(6);
+      if (my === seq) { arts = data || []; draw(); }
+    }, 180);
+    inp.addEventListener("input", () => { sel = 0; draw(); search(); });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % Math.max(1, items.length); draw(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel = (sel - 1 + items.length) % Math.max(1, items.length); draw(); }
+      else if (e.key === "Enter") { e.preventDefault(); const it = items[sel]; if (it) { close(); it.run(); } }
+      else if (e.key === "Escape") close();
+    });
+    list.addEventListener("click", (e) => { const b = e.target.closest(".cmdk-it"); if (b) { close(); items[+b.dataset.i].run(); } });
+    ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
+    draw(); inp.focus();
+  }
 
   /* =====================================================
      DASHBOARD
      ===================================================== */
   async function Dashboard() {
-    const [s, recent] = await Promise.all([
+    const dayKey = (off) => new Date(Date.now() + SL_OFF - off * 86400000).toISOString().slice(0, 10);
+    const [s, recent, daily, pend] = await Promise.all([
       fn("stats"),
-      sb.from("articles").select("id,slug,title,status,published_at,lang,updated_at").order("updated_at", { ascending: false }).limit(8),
+      sb.from("articles").select("id,slug,title,status,published_at,lang,updated_at,image_url,category,author_name").order("updated_at", { ascending: false }).limit(6),
+      sb.from("article_views_daily").select("day,views").gte("day", dayKey(27)).limit(5000),
+      sb.from("comments").select("id", { count: "exact", head: true }).eq("status", "pending"),
     ]);
     if (!s.ok) { view().innerHTML = `<div class="card">Error: ${esc(s.error)}</div>`; return; }
-    const hour = new Date(Date.now() + SL_OFF).getUTCHours();
+    const tot = {}; (daily.data || []).forEach((r) => (tot[r.day] = (tot[r.day] || 0) + r.views));
+    const series = (n, off = 0) => [...Array(n)].map((_, i) => tot[dayKey(off + n - 1 - i)] || 0);
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const d14 = series(14), wk = sum(series(7)), prev = sum(series(7, 7)), today = tot[dayKey(0)] || 0, yest = tot[dayKey(1)] || 0;
+    const pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : a ? 100 : 0);
+    const delta = (a, b) => { const p = pct(a, b); return `<span class="delta ${p > 0 ? "up" : p < 0 ? "down" : ""}">${p > 0 ? "▲" : p < 0 ? "▼" : "•"} ${Math.abs(p)}%</span>`; };
+    const spark = (arr, color) => { const m = Math.max(1, ...arr), w = 120, h = 36; const pts = arr.map((v, i) => [(i / (arr.length - 1)) * w, h - 3 - (v / m) * (h - 6)]); const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+      return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d} L${w} ${h} L0 ${h}Z" fill="${color}" opacity=".12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; };
+    const SI_M = ["ජනවාරි", "පෙබරවාරි", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි", "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්"], SI_D = ["ඉරිදා", "සඳුදා", "අඟහරුවාදා", "බදාදා", "බ්‍රහස්පතින්දා", "සිකුරාදා", "සෙනසුරාදා"];
+    const now = new Date(Date.now() + SL_OFF), hour = now.getUTCHours();
     const hi = hour < 12 ? "සුබ උදෑසනක්" : hour < 17 ? "සුබ දහවලක්" : "සුබ සන්ධ්‍යාවක්";
+    const pending = pend.count || 0;
+    const yt = SETTINGS.youtube || {}, soc = SETTINGS.social || {};
+    const checks = [
+      { ok: s.published > 0, t: "Publish your first story", href: "#/new" },
+      { ok: !!yt.channel_id, t: "Connect the YouTube channel", href: "#/settings" },
+      { ok: s.videos > 0, t: "Upload or import a video", href: "#/videos" },
+      { ok: !!(soc.facebook || soc.whatsapp || soc.tiktok), t: "Add Facebook / WhatsApp / TikTok links", href: "#/settings" },
+      { ok: pending === 0, t: pending ? `Moderate ${pending} waiting comment${pending > 1 ? "s" : ""}` : "Comments all moderated", href: "#/comments" },
+    ];
+    const done = checks.filter((c) => c.ok).length;
+    // 14-day area chart
+    const W = 640, H = 190, m14 = Math.max(4, ...d14), step = W / 13;
+    const pts = d14.map((v, i) => [i * step, H - 18 - (v / m14) * (H - 40)]);
+    const path = pts.map((p, i) => (i ? `C${(pts[i - 1][0] + step / 2).toFixed(1)} ${pts[i - 1][1].toFixed(1)} ${(p[0] - step / 2).toFixed(1)} ${p[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}` : `M0 ${p[1].toFixed(1)}`)).join(" ");
+    const chart = `<svg viewBox="0 0 ${W} ${H}" class="area" preserveAspectRatio="none">
+      <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8102e" stop-opacity=".28"/><stop offset="1" stop-color="#c8102e" stop-opacity="0"/></linearGradient></defs>
+      ${[0.25, 0.5, 0.75, 1].map((f) => `<line x1="0" x2="${W}" y1="${H - 18 - f * (H - 40)}" y2="${H - 18 - f * (H - 40)}" class="gl"/>`).join("")}
+      <path d="${path} L${W} ${H - 18} L0 ${H - 18}Z" fill="url(#ag)"/><path d="${path}" fill="none" stroke="#c8102e" stroke-width="2.5" stroke-linecap="round"/>
+      ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === 13 ? 5 : 3}" class="${i === 13 ? "now" : "pt"}"><title>${dayKey(13 - i)}: ${d14[i]} reads</title></circle>`).join("")}
+    </svg><div class="area-x">${[13, 9, 5, 1, 0].map((o) => `<span>${o ? dayKey(o).slice(5).replace("-", "/") : "Today"}</span>`).join("")}</div>`;
+
     view().innerHTML = `
-      <h2 style="font-size:22px;margin-bottom:4px">${hi}, ${esc(ME.display_name || "")} 👋</h2>
-      <p class="muted" style="margin:0 0 18px">Here's what's happening on Kavora News today.</p>
-      <div class="quick">
-        <a class="btn primary" href="#/new">＋ New article</a>
-        <button class="btn" id="qVid">▶ Add YouTube video</button>
-        <button class="btn" id="qSync">⟳ Sync YouTube channel</button>
-        <button class="btn" id="qBuild">🚀 Rebuild website</button>
-        <a class="btn ghost" href="/" target="_blank">View site ↗</a>
-      </div>
-      <div class="stats">
-        <div class="stat c1"><b>${s.published}</b><span>Published</span></div>
-        <div class="stat c2"><b>${s.scheduled}</b><span>Scheduled</span></div>
-        <div class="stat c3"><b>${s.drafts}</b><span>Drafts</span></div>
-        <div class="stat c4"><b>${s.videos}</b><span>Videos</span></div>
-        <div class="stat c5"><b>${s.views.toLocaleString()}</b><span>Total reads</span></div>
-      </div>
-      <div class="cols">
-        <div class="card"><h3>Recently edited <a class="btn sm ghost" href="#/articles">All →</a></h3>
-          ${(recent.data || []).length ? `<ul class="list">${recent.data.map((a) => `<li><span class="pill lang">${a.lang}</span><a href="#/edit/${a.id}">${esc(a.title)}</a><span class="pill ${statusOf(a)}">${statusOf(a)}</span><span class="muted small">${ago(a.updated_at)}</span></li>`).join("")}</ul>` : `<div class="empty"><b>📝</b>No articles yet</div>`}
+      <section class="d-hero">
+        <div class="dh-l">
+          <span class="dh-date">${now.getUTCFullYear()} ${SI_M[now.getUTCMonth()]} ${now.getUTCDate()}, ${SI_D[now.getUTCDay()]}</span>
+          <h1>${hi}, ${esc((ME.display_name || "").split(" ")[0] || "editor")} 👋</h1>
+          <p>${wk ? `Your stories were read <b>${wk.toLocaleString()}</b> times this week ${delta(wk, prev)}.` : "Your newsroom is ready. Publish a story and share it to start the numbers rolling."}${pending ? ` <a href="#/comments">${pending} comment${pending > 1 ? "s" : ""} waiting →</a>` : ""}</p>
+          <div class="dh-acts">
+            <a class="btn primary lg" href="#/new">＋ New article</a>
+            <a class="btn glass" href="#/social">📱 Social post</a>
+            <button class="btn glass" id="qVid">▶ Add video</button>
+          </div>
         </div>
-        <div class="card"><h3>Most read 🔥</h3>
-          ${s.top.length ? `<ul class="list">${s.top.map((a, i) => `<li><b style="color:var(--red);width:18px">${i + 1}</b><a href="${articleUrl(a)}" target="_blank">${esc(a.title)}</a><span class="muted small">${a.views}</span></li>`).join("")}</ul>` : `<p class="muted">No reads yet.</p>`}
+        <div class="dh-r">
+          <div class="dh-ring" style="--p:${Math.round((done / checks.length) * 100)}"><b>${done}/${checks.length}</b><span>setup</span></div>
+        </div>
+      </section>
+
+      <div class="kpis">
+        <a class="kpi" href="#/analytics"><div class="k-top"><span class="k-ic r">👁</span>${delta(today, yest)}</div><b>${today.toLocaleString()}</b><span>Reads today</span>${spark(d14, "#c8102e")}</a>
+        <a class="kpi" href="#/analytics"><div class="k-top"><span class="k-ic b">📈</span>${delta(wk, prev)}</div><b>${wk.toLocaleString()}</b><span>Reads · 7 days</span>${spark(series(14).map((_, i, a) => sum(a.slice(Math.max(0, i - 6), i + 1))), "#2563eb")}</a>
+        <a class="kpi" href="#/articles"><div class="k-top"><span class="k-ic g">📰</span><span class="muted small">${s.drafts} draft · ${s.scheduled} sched.</span></div><b>${s.published}</b><span>Published stories</span><div class="k-bar"><i style="width:${Math.min(100, (s.published / Math.max(1, s.published + s.drafts + s.scheduled)) * 100)}%"></i></div></a>
+        <a class="kpi" href="#/comments"><div class="k-top"><span class="k-ic y">💬</span>${pending ? `<span class="pill draft">${pending} waiting</span>` : `<span class="pill published">clear</span>`}</div><b>${pending}</b><span>Comments to review</span><div class="k-sub">${s.views.toLocaleString()} all-time reads · ${s.videos} videos</div></a>
+      </div>
+
+      <div class="d-grid">
+        <div class="card d-chart"><h3>Reads · last 14 days <a class="btn sm ghost" href="#/analytics">Analytics →</a></h3>${chart}</div>
+        <div class="card"><h3>Most read 🔥 <span class="muted small">all time</span></h3>
+          ${s.top.length ? `<ol class="d-top">${s.top.map((a, i) => `<li><span class="n">${i + 1}</span><a href="${articleUrl(a)}" target="_blank">${esc(a.title)}</a><b>${a.views.toLocaleString()}</b></li>`).join("")}</ol>` : `<div class="empty"><b>📊</b>No reads yet</div>`}
         </div>
       </div>
-      <div class="card" style="margin-top:16px"><h3>How publishing works</h3>
-        <p class="muted" style="margin:0">When you click <b>Publish</b>, the story appears on the website <b>instantly</b> (live from the database), and a full SEO page is built automatically on GitHub in about a minute. Scheduled stories go live by themselves at the chosen time (Sri Lanka time). New videos on your YouTube channel are imported every 30 minutes.</p>
+
+      <div class="d-grid">
+        <div class="card"><h3>Recently edited <a class="btn sm ghost" href="#/articles">All articles →</a></h3>
+          ${(recent.data || []).length ? `<div class="d-recent">${recent.data.map((a) => `<a class="dr" href="#/edit/${a.id}"><span class="dr-th">${a.image_url ? `<img src="${esc(imgUrl(a.image_url))}" alt="" loading="lazy">` : `<i>${esc(a.lang.toUpperCase())}</i>`}</span><span class="dr-t"><b>${esc(a.title)}</b><small>${esc((CATS[a.category] || a.category || "").split(" · ")[0])} · ${esc(a.author_name || "")} · ${ago(a.updated_at)}</small></span><span class="pill ${statusOf(a)}">${statusOf(a)}</span></a>`).join("")}</div>` : `<div class="empty"><b>📝</b>No articles yet — <a href="#/new">write the first one</a></div>`}
+        </div>
+        <div>
+          <div class="card"><h3>Getting set up <span class="muted small">${done} of ${checks.length}</span></h3>
+            <div class="k-bar big"><i style="width:${(done / checks.length) * 100}%"></i></div>
+            <ul class="checks">${checks.map((c) => `<li class="${c.ok ? "ok" : ""}"><span class="ck">${c.ok ? "✓" : ""}</span>${c.ok ? `<span>${esc(c.t)}</span>` : `<a href="${c.href}">${esc(c.t)} →</a>`}</li>`).join("")}</ul>
+          </div>
+          <div class="card"><h3>Quick tools</h3>
+            <div class="tools">
+              <button class="tool" id="qBuild"><span>🚀</span><b>Rebuild site</b><small>Refresh SEO pages</small></button>
+              <button class="tool" id="qSync"><span>⟳</span><b>Sync YouTube</b><small>Import new videos</small></button>
+              <a class="tool" href="#/channel"><span>◉</span><b>Channel</b><small>Branding &amp; banner</small></a>
+              <a class="tool" href="/" target="_blank"><span>↗</span><b>View site</b><small>kavoranewslk.github.io</small></a>
+            </div>
+          </div>
+        </div>
       </div>`;
     $("#qVid").onclick = () => addVideoDialog();
-    $("#qSync").onclick = async (e) => { e.target.disabled = true; const r = await fn("youtube_sync"); e.target.disabled = false; r.ok ? toast(`YouTube: ${r.added} new video(s)`, "ok") : toast(r.error, "bad"); };
+    $("#qSync").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; const r = await fn("youtube_sync"); b.disabled = false; r.ok ? toast(`YouTube: ${r.added} new video(s)`, "ok") : toast(r.error, "bad"); };
     $("#qBuild").onclick = () => rebuild();
   }
 
