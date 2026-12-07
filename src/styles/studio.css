@@ -4,7 +4,7 @@
   --bg: #f4f5f7; --card: #fff; --ink: #141821; --ink-2: #3c4250; --muted: #6b7180; --line: #e3e5ea; --chip: #f0f1f4;
   --ok: #138a52; --warn: #b7791f; --info: #2563eb;
   --r: 12px; --sh: 0 1px 2px rgba(16,24,40,.05), 0 6px 18px rgba(16,24,40,.06);
-  --font: "Inter", "Noto Sans Sinhala", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: var(--kf-inter, "Inter"), var(--kf-si, "Noto Sans Sinhala"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -144,7 +144,7 @@ textarea { resize: vertical; min-height: 80px; }
 /* editor */
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
 @media (max-width: 1100px) { .editor { grid-template-columns: 1fr; } }
-.ed-title { font-size: 24px !important; font-weight: 800 !important; padding: 12px 14px !important; line-height: 1.35; font-family: "Noto Sans Sinhala", var(--font); }
+.ed-title { font-size: 24px !important; font-weight: 800 !important; padding: 12px 14px !important; line-height: 1.35; font-family: var(--kf-si, "Noto Sans Sinhala"), var(--font); }
 .slug-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); margin: -4px 0 14px; flex-wrap: wrap; }
 .slug-row input { width: auto; flex: 1; min-width: 180px; padding: 4px 8px; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .mdbar { display: flex; gap: 2px; flex-wrap: wrap; padding: 6px; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; background: #fafbfc; align-items: center; }
@@ -153,8 +153,8 @@ textarea { resize: vertical; min-height: 80px; }
 .mdbar .sp { flex: 1; }
 .mdbar .tab { font-size: 12.5px; }
 .mdbar .tab.on { background: var(--navy); color: #fff; }
-.md { border-radius: 0 0 9px 9px !important; min-height: 420px; font: 15.5px/1.75 "Noto Sans Sinhala", var(--font) !important; padding: 14px !important; }
-.preview { border: 1px solid var(--line); border-radius: 0 0 9px 9px; min-height: 420px; padding: 6px 22px; background: #fff; font: 16px/1.8 "Noto Sans Sinhala", var(--font); overflow-wrap: anywhere; }
+.md { border-radius: 0 0 9px 9px !important; min-height: 420px; font: 15.5px/1.75 var(--kf-si, "Noto Sans Sinhala"), var(--font) !important; padding: 14px !important; }
+.preview { border: 1px solid var(--line); border-radius: 0 0 9px 9px; min-height: 420px; padding: 6px 22px; background: #fff; font: 16px/1.8 var(--kf-si, "Noto Sans Sinhala"), var(--font); overflow-wrap: anywhere; }
 .preview img { max-width: 100%; border-radius: 8px; }
 .preview blockquote { border-left: 4px solid var(--red); margin: 1em 0; padding: .2em 1em; background: #fafbfc; }
 .wc { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
@@ -346,7 +346,7 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 }
 body { background: var(--bg); letter-spacing: -.003em; }
 ::selection { background: var(--red); color: #fff; }
-kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--muted); box-shadow: 0 1px 0 var(--line); }
+kbd { font: 600 11px/1 var(--kf-inter, Inter), system-ui, sans-serif; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--muted); box-shadow: 0 1px 0 var(--line); }
 
 /* buttons */
 .btn { border-radius: 10px; transition: all .18s var(--ease); }
@@ -366,7 +366,7 @@ kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-ra
 .login-art > * { position: relative; }
 .la-logo { width: 230px; height: auto; }
 .la-kicker { font-size: 12px; font-weight: 800; letter-spacing: .3em; color: var(--gold); }
-.la-copy h2 { font: 800 clamp(30px, 3.4vw, 46px)/1.25 "Noto Sans Sinhala", Inter, sans-serif; margin: 14px 0 14px; letter-spacing: -.01em; }
+.la-copy h2 { font: 800 clamp(30px, 3.4vw, 46px)/1.25 var(--kf-si, "Noto Sans Sinhala"), var(--kf-inter, Inter), sans-serif; margin: 14px 0 14px; letter-spacing: -.01em; }
 .la-copy p { color: #b8c4d8; font-size: 16px; max-width: 460px; margin: 0 0 26px; }
 .la-feats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; }
 .la-feats li { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 11px 13px; font-size: 13.5px; font-weight: 600; backdrop-filter: blur(6px); }
@@ -414,7 +414,7 @@ kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-ra
 .icon-b svg { width: 19px; height: 19px; }
 .icon-b:hover { background: var(--chip); color: var(--ink); }
 .side .icon-b { color: #8f9cb3; } .side .icon-b:hover { background: rgba(255,255,255,.08); color: #fff; }
-.icon-b .dot { position: absolute; top: 4px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; background: var(--red); color: #fff; font: 800 10px/17px Inter, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--card); }
+.icon-b .dot { position: absolute; top: 4px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; background: var(--red); color: #fff; font: 800 10px/17px var(--kf-inter, Inter), sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--card); }
 
 .top { padding: 12px 26px; gap: 16px; background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: saturate(1.5) blur(14px); -webkit-backdrop-filter: saturate(1.5) blur(14px); border-bottom: 1px solid var(--line); min-height: 66px; }
 .top-title { flex: 1; min-width: 0; }
@@ -457,7 +457,7 @@ kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-ra
 .d-hero::after { content: ""; position: absolute; inset: 0; background: url("/assets/img/brand/youtube/src/banner-bg.jpg") center/cover; opacity: .16; mix-blend-mode: screen; pointer-events: none; }
 .d-hero > * { position: relative; z-index: 1; }
 .dh-date { font-size: 12.5px; font-weight: 700; color: var(--gold); letter-spacing: .02em; }
-.d-hero h1 { font-size: clamp(24px, 2.6vw, 32px); margin: 6px 0 8px; letter-spacing: -.02em; font-family: "Noto Sans Sinhala", Inter, sans-serif; }
+.d-hero h1 { font-size: clamp(24px, 2.6vw, 32px); margin: 6px 0 8px; letter-spacing: -.02em; font-family: var(--kf-si, "Noto Sans Sinhala"), var(--kf-inter, Inter), sans-serif; }
 .d-hero p { margin: 0 0 20px; color: #c2cde0; font-size: 15px; max-width: 620px; }
 .d-hero p a { color: var(--gold); font-weight: 700; text-decoration: none; }
 .d-hero .delta { background: rgba(255,255,255,.12); }
@@ -494,7 +494,7 @@ kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-ra
 .d-top li:last-child { border: 0; }
 .d-top .n { width: 26px; height: 26px; border-radius: 8px; background: var(--chip); display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--muted); }
 .d-top li:first-child .n { background: var(--red); color: #fff; }
-.d-top a { color: var(--ink); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Noto Sans Sinhala", Inter, sans-serif; }
+.d-top a { color: var(--ink); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--kf-si, "Noto Sans Sinhala"), var(--kf-inter, Inter), sans-serif; }
 .d-top a:hover { color: var(--red); }
 .d-recent { display: grid; }
 .dr { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 10px; margin: 0 -10px; border-radius: 12px; text-decoration: none; color: var(--ink); transition: background .15s; }
@@ -503,7 +503,7 @@ kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-ra
 .dr-th img { width: 100%; height: 100%; object-fit: cover; }
 .dr-th i { font-style: normal; color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .1em; }
 .dr-t { min-width: 0; }
-.dr-t b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: "Noto Sans Sinhala", Inter, sans-serif; }
+.dr-t b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--kf-si, "Noto Sans Sinhala"), var(--kf-inter, Inter), sans-serif; }
 .dr-t small { color: var(--muted); font-size: 12px; font-weight: 500; }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .checks li { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-weight: 600; font-size: 13.5px; }
@@ -534,7 +534,7 @@ kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 6px; border-ra
 .ci { width: 30px; height: 30px; border-radius: 9px; background: var(--card-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; flex: none; color: var(--ink-2); }
 .ci svg { width: 16px; height: 16px; }
 .ci.art { background: var(--navy); color: #fff; font-size: 10px; font-weight: 800; border: 0; }
-.ct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Noto Sans Sinhala", Inter, sans-serif; }
+.ct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--kf-si, "Noto Sans Sinhala"), var(--kf-inter, Inter), sans-serif; }
 .ct small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; }
 .cmdk-empty { padding: 30px; text-align: center; color: var(--muted); }
 .cmdk-foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--card-2); font-size: 12px; color: var(--muted); }

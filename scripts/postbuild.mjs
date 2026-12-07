@@ -26,6 +26,17 @@ if (fs.existsSync(nf)) {
 }
 fs.rmSync(path.join(OUT, "news", "_none.html"), { force: true });
 
+// 1b) Studio: GitHub Pages serves /studio/ from studio/index.html (public/studio/* already lives there)
+const studioHtml = path.join(OUT, "studio.html");
+if (fs.existsSync(studioHtml)) {
+  fs.mkdirSync(path.join(OUT, "studio"), { recursive: true });
+  fs.renameSync(studioHtml, path.join(OUT, "studio", "index.html"));
+  // legacy assets that the new Studio no longer needs
+  for (const f of ["studio.css", "studio.js", "extras.js", "channel.js"]) fs.rmSync(path.join(OUT, "studio", f), { force: true });
+} else if (!fs.existsSync(path.join(OUT, "studio", "index.html"))) {
+  throw new Error("postbuild: Studio page was not generated");
+}
+
 // 2) data files
 const { items: articles } = read(".next/kavora-articles.json");
 const { items: videos } = read(".next/kavora-videos.json");
