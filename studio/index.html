@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavora Studio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1f3a">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="studio.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+</head>
+<body>
+  <!-- ============ Login ============ -->
+  <section id="login" class="login" hidden>
+    <div class="login-card">
+      <img class="login-logo" src="/assets/img/brand/kavora-logo-horizontal.svg" alt="Kavora News" width="280" height="46">
+      <h1>Studio</h1>
+      <p class="muted">News desk · පුවත් කළමනාකරණය</p>
+
+      <form id="loginForm" autocomplete="on">
+        <label>Email<input type="email" name="email" required autocomplete="username" placeholder="you@gmail.com"></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" placeholder="••••••••"></label>
+        <button class="btn primary block" type="submit">Sign in</button>
+        <button class="linkbtn" type="button" id="forgotBtn">Forgot password? / මුරපදය අමතකද?</button>
+      </form>
+
+      <form id="resetForm" hidden>
+        <p class="muted">Set a new password for your account.</p>
+        <label>New password<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+        <button class="btn primary block" type="submit">Save new password</button>
+      </form>
+      <p class="err" id="loginErr" role="alert"></p>
+    </div>
+    <p class="login-foot"><a href="/">← kavoranewslk.github.io</a></p>
+  </section>
+
+  <!-- ============ App ============ -->
+  <div id="app" class="app" hidden>
+    <aside class="side" id="side">
+      <a class="brand" href="#/dashboard"><img src="/assets/img/brand/kavora-logo-horizontal-dark.svg" alt="Kavora News" width="190" height="31"><span>STUDIO</span></a>
+      <nav id="nav">
+        <a href="#/dashboard" data-r="dashboard"><i>▦</i>Dashboard</a>
+        <a href="#/articles" data-r="articles"><i>☰</i>Articles</a>
+        <a href="#/new" data-r="new" class="hl"><i>＋</i>New article</a>
+        <a href="#/videos" data-r="videos"><i>▶</i>Videos</a>
+        <a href="#/media" data-r="media"><i>▣</i>Media</a>
+        <a href="#/settings" data-r="settings"><i>⚙</i>Settings</a>
+        <a href="#/team" data-r="team" data-admin><i>☺</i>Team</a>
+        <a href="api.html" target="_blank"><i>{ }</i>API docs</a>
+      </nav>
+      <div class="side-foot">
+        <a class="btn ghost-l block" href="/" target="_blank">View site ↗</a>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <button class="icon menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <h2 id="pageTitle">Dashboard</h2>
+        <div class="top-r">
+          <span class="build" id="buildPill" title="Website build status"></span>
+          <div class="me" id="me"></div>
+          <button class="btn ghost sm" id="logoutBtn">Sign out</button>
+        </div>
+      </header>
+      <main id="view" class="view"></main>
+    </div>
+  </div>
+
+  <div id="boot" class="boot"><div class="spin"></div></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="studio.js?v=1"></script>
+</body>
+</html>

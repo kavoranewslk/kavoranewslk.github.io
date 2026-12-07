@@ -2,9 +2,13 @@
 """
 Kavora News — site builder
 ==========================
-Converts the Markdown articles in content/articles/*.md into:
+Collects articles from TWO sources:
+  1. Kavora Studio (Supabase database)  → https://kavoranewslk.github.io/studio/
+  2. Markdown files in content/articles/*.md  (optional, still supported)
+and converts them into:
   • static pages      news/<slug>.html
   • data/articles.json (used by the home page)
+  • data/videos.json  (YouTube video news)
   • feed.xml (RSS) and sitemap.xml
 
 Articles with a future `date:` are skipped until that time
@@ -19,7 +23,9 @@ import html
 import json
 import re
 import sys
+import os
 import urllib.parse
+import urllib.request
 from email.utils import format_datetime
 from pathlib import Path
 
@@ -30,6 +36,11 @@ SITE_URL = "https://kavoranewslk.github.io"
 SITE_NAME = "Kavora News"
 SL_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))  # Sri Lanka
 NOW = dt.datetime.now(dt.timezone.utc)
+
+# Kavora Studio (Supabase). The publishable key is public by design —
+# Row Level Security only lets it read *published* rows.
+SUPABASE_URL = os.environ.get("SUPABASE_URL") or "https://vsxrvnhqafnvxsxaovuv.supabase.co"
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or "sb_publishable_Xl4zTylcAV3Yn-f-4CPRQg_wAluAiu7"
 
 CAT_LABEL = {
     "si": {"local": "දේශීය", "world": "ලෝක", "business": "ව්‍යාපාර", "sports": "ක්‍රීඩා", "tech": "තාක්ෂණ",
@@ -97,6 +108,57 @@ def parse_date(v) -> dt.datetime:
     return d if d.tzinfo else d.replace(tzinfo=SL_TZ)
 
 
+def sb_get(path: str):
+    req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/{path}",
+                                 headers={"apikey": SUPABASE_KEY, "Accept": "application/json", "User-Agent": "kavora-build"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def studio_articles() -> list[tuple[dict, str]]:
+    """Published articles from Kavora Studio → (meta, markdown body) like a .md file."""
+    try:
+        rows = sb_get("articles?select=*&order=published_at.desc&limit=5000")
+    except Exception as e:
+        # Fail the build instead of publishing an empty site — the last good deploy stays live.
+        log(f"  ✖ Studio (Supabase) unreachable: {e}")
+        if os.environ.get("ALLOW_OFFLINE") == "1":
+            return []
+        sys.exit(1)
+    out = []
+    for r in rows:
+        out.append(({
+            "title": r["title"], "slug": r["slug"], "lang": r["lang"], "category": r["category"],
+            "date": r["published_at"], "author": r.get("author_name") or "Kavora News",
+            "image": r.get("image_url") or "", "image_caption": r.get("image_caption") or "",
+            "summary": r.get("summary") or "", "featured": bool(r.get("featured")),
+            "breaking": bool(r.get("breaking")), "youtube_id": r.get("youtube_id") or "",
+            "_source": "studio",
+        }, r.get("body") or ""))
+    log(f"  Studio → {len(out)} published article(s)")
+    return out
+
+
+def build_videos():
+    try:
+        rows = sb_get("videos?select=youtube_id,title,description,thumbnail,lang,category,source,featured,published_at"
+                      "&order=published_at.desc&limit=60")
+    except Exception as e:
+        log(f"  ⚠ videos not updated: {e}")
+        return
+    (ROOT / "data").mkdir(exist_ok=True)
+    (ROOT / "data/videos.json").write_text(json.dumps(
+        {"updated": NOW.isoformat(timespec="seconds").replace("+00:00", "Z"), "items": rows},
+        ensure_ascii=False, indent=1), "utf-8")
+    log(f"videos.json → {len(rows)} videos")
+
+
+YT_EMBED = ('<figure class="article-hero video-hero"><div class="yt-frame">'
+            '<iframe src="https://www.youtube-nocookie.com/embed/{id}?rel=0" title="{title}" loading="lazy" '
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
+            'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>{cap}</figure>')
+
+
 def build_articles() -> list[dict]:
     tpl = (ROOT / "templates/article.html").read_text("utf-8")
     md = markdown.Markdown(extensions=["extra", "sane_lists", "smarty"])
@@ -105,19 +167,27 @@ def build_articles() -> list[dict]:
     for old in out_dir.glob("*.html"):
         old.unlink()
 
-    articles, scheduled = [], 0
+    # 1) Studio articles win over a Markdown file with the same slug
+    sources: list[tuple[dict, str, str]] = [(m, b, m["slug"]) for m, b in studio_articles()]
+    seen = {x[2] for x in sources}
     for f in sorted((ROOT / "content/articles").glob("*.md")):
         if f.name.startswith("_"):
             continue  # templates / drafts
         meta, body = parse_front_matter(f.read_text("utf-8"))
+        slug = meta.get("slug") or slugify(re.sub(r"^\d{4}-\d{2}-\d{2}-", "", f.stem))
+        if slug in seen:
+            continue
+        sources.append((meta, body, slug))
+
+    articles, scheduled = [], 0
+    for meta, body, slug in sources:
         if meta.get("draft") is True:
             continue
         d = parse_date(meta.get("date"))
         if d > NOW:
             scheduled += 1
-            log(f"  ⏰ scheduled: {f.name} → {d.astimezone(SL_TZ):%Y-%m-%d %H:%M}")
+            log(f"  ⏰ scheduled: {slug} → {d.astimezone(SL_TZ):%Y-%m-%d %H:%M}")
             continue
-        slug = meta.get("slug") or slugify(re.sub(r"^\d{4}-\d{2}-\d{2}-", "", f.stem))
         lang = meta.get("lang", "si")
         md.reset()
         body_html = md.convert(body)
@@ -138,12 +208,18 @@ def build_articles() -> list[dict]:
             "breaking": bool(meta.get("breaking", False)),
             "published": d.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
             "read_min": max(1, round(words / 200)),
+            "youtube_id": meta.get("youtube_id", "") or "",
             "url": f"news/{slug}.html",
         }
         articles.append(a)
 
         fig = ""
-        if a["image"]:
+        if re.fullmatch(r"[\w-]{11}", a["youtube_id"]):
+            cap = f"<figcaption>{html.escape(a['image_caption'])}</figcaption>" if a["image_caption"] else ""
+            fig = YT_EMBED.format(id=a["youtube_id"], title=html.escape(a["title"]), cap=cap)
+            if not a["image"]:
+                a["image"] = f"https://i.ytimg.com/vi/{a['youtube_id']}/hqdefault.jpg"
+        elif a["image"]:
             src = a["image"] if a["image"].startswith("http") else "/" + a["image"].lstrip("/")
             cap = f"<figcaption>{html.escape(a['image_caption'])}</figcaption>" if a["image_caption"] else ""
             fig = f'<figure class="article-hero"><img src="{html.escape(src)}" alt="{html.escape(a["title"])}">{cap}</figure>'
@@ -173,6 +249,10 @@ def build_articles() -> list[dict]:
                 "publisher": {"@type": "Organization", "name": SITE_NAME,
                               "logo": {"@type": "ImageObject", "url": f"{SITE_URL}/assets/img/icon-512.png"}},
                 "mainEntityOfPage": page_url, "inLanguage": lang,
+                **({"video": {"@type": "VideoObject", "name": a["title"], "description": summary or a["title"],
+                              "thumbnailUrl": [f"https://i.ytimg.com/vi/{a['youtube_id']}/hqdefault.jpg"],
+                              "uploadDate": a["published"],
+                              "embedUrl": f"https://www.youtube.com/embed/{a['youtube_id']}"}} if a["youtube_id"] else {}),
             }, ensure_ascii=False).replace("</", "<\\/"),
         }
         page = tpl
@@ -233,4 +313,5 @@ def build_rss_and_sitemap(articles: list[dict]):
 
 if __name__ == "__main__":
     build_rss_and_sitemap(build_articles())
+    build_videos()
     log("Done ✔")

@@ -21,6 +21,8 @@
   // Menu එකේ පෙන්වන අංශ (පුවත් නැති අංශත් පෙන්වයි)
   const CATS = ["local", "world", "business", "sports", "tech"];
   const BASE = "/";
+  // Kavora Studio (Supabase) — publishable key is public by design (read-only via Row Level Security)
+  const SB = { url: "https://vsxrvnhqafnvxsxaovuv.supabase.co", key: "sb_publishable_Xl4zTylcAV3Yn-f-4CPRQg_wAluAiu7" };
 
   /* ---------- 2. Translations ---------- */
   const T = {
@@ -41,6 +43,8 @@
       copied: "Link එක copy කළා ✓", related: "තවත් කියවන්න", rss: "RSS",
       count: (n) => `පුවත් ${n}ක්`, toTop: "ඉහළට", lightMode: "Light mode", darkMode: "Dark mode",
       offline: "අන්තර්ජාල සම්බන්ධතාවය නැත — පසුව නැවත උත්සාහ කරන්න.", by: "ලියූවේ",
+      videos: "වීඩියෝ", videoNews: "වීඩියෝ පුවත්", watch: "නරඹන්න", noVideos: "තවම වීඩියෝ නැත",
+      ytSub: "YouTube චැනලයට Subscribe වන්න", close: "වසන්න", notFound: "මෙම පුවත හමු නොවීය", views: (n) => `${n} වරක් කියවා ඇත`,
     },
     en: {
       tagline: "Sri Lanka's latest news, all in one place",
@@ -59,6 +63,8 @@
       copied: "Link copied ✓", related: "Read next", rss: "RSS",
       count: (n) => `${n} stories`, toTop: "Back to top", lightMode: "Light mode", darkMode: "Dark mode",
       offline: "You're offline — please try again later.", by: "By",
+      videos: "Videos", videoNews: "Video News", watch: "Watch", noVideos: "No videos yet",
+      ytSub: "Subscribe on YouTube", close: "Close", notFound: "Story not found", views: (n) => `${n} reads`,
     },
   };
 
@@ -113,6 +119,7 @@
     x: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg>',
     telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 9-8.1c.4-.3-.1-.5-.6-.2L6.5 13.3l-4.8-1.5c-1-.3-1-1 .2-1.5l18.8-7.2c.9-.3 1.6.2 1.2 1.2Z"/></svg>',
     rss: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="19" r="2.2"/><path d="M3 10.5v3a7.5 7.5 0 0 1 7.5 7.5h3A10.5 10.5 0 0 0 3 10.5Zm0-6v3A13.5 13.5 0 0 1 16.5 21h3A16.5 16.5 0 0 0 3 4.5Z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.3-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   };
   const LOGO_IMG = (dark = false) => `<img class="logo-img${dark ? "" : " lt"}" src="${BASE}assets/img/brand/kavora-logo-horizontal${dark ? "-dark" : ""}.svg" alt="Kavora News" width="336" height="55">`;
@@ -125,13 +132,42 @@
   };
 
   /* ---------- 6. Data ---------- */
-  let ARTS = { items: [] };
+  // Static JSON (built by GitHub Actions) + live rows from Kavora Studio, merged.
+  let ARTS = { items: [] }, VIDS = [];
+  const sbGet = (path) => fetch(`${SB.url}/rest/v1/${path}`, { headers: { apikey: SB.key }, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  const ytThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   async function loadData(bust = false) {
     const q = bust ? `?t=${Date.now()}` : `?v=${Math.floor(Date.now() / 300000)}`;
-    ARTS = await fetch(`${BASE}data/articles.json${q}`).then((r) => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] }));
+    const [stat, live, vids, sets, svids] = await Promise.all([
+      fetch(`${BASE}data/articles.json${q}`).then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
+      sbGet("articles?select=slug,title,summary,lang,category,image_url,image_caption,youtube_id,author_name,featured,breaking,published_at&order=published_at.desc&limit=400").catch(() => null),
+      sbGet("videos?select=youtube_id,title,description,thumbnail,lang,category,featured,published_at&order=published_at.desc&limit=60").catch(() => null),
+      sbGet("settings?select=key,value&key=in.(social,site)").catch(() => null),
+      fetch(`${BASE}data/videos.json${q}`).then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
+    ]);
+    const bySlug = Object.fromEntries((stat.items || []).map((a) => [a.slug, a]));
+    if (live) {
+      ARTS = { items: live.map((r) => {
+        const s = bySlug[r.slug];
+        return {
+          id: "k-" + r.slug, slug: r.slug, title: r.title, summary: r.summary, lang: r.lang, category: r.category,
+          image: r.image_url || (r.youtube_id ? ytThumb(r.youtube_id) : ""), image_caption: r.image_caption,
+          author: r.author_name, featured: r.featured, breaking: r.breaking, published: r.published_at,
+          youtube_id: r.youtube_id || "", read_min: s ? s.read_min : 0,
+          url: s ? s.url : `read.html?s=${encodeURIComponent(r.slug)}`,
+        };
+      }) };
+    } else ARTS = stat;
+    VIDS = vids || svids.items || [];
+    (sets || []).forEach(({ key, value }) => {
+      if (key === "social") Object.entries(value || {}).forEach(([k, v]) => { if (v) SITE.social[k] = v; });
+      if (key === "site" && value && value.email) SITE.email = value.email;
+    });
   }
   const all = () => (ARTS.items || []).map((a) => ({ ...a, link: BASE + a.url }));
   const pool = (l = lang) => all().filter((i) => i.lang === l).sort((a, b) => (b.published || "").localeCompare(a.published || ""));
+  const vpool = () => { const v = VIDS.filter((x) => x.lang === lang); return v.length ? v : VIDS; };
 
   /* ---------- 7. Layout (header + footer) ---------- */
   const page = document.body.dataset.page || "home";
@@ -141,7 +177,8 @@
     const h = $("#kn-header"); if (!h) return;
     const cats = [...new Set([...CATS, ...pool().map((i) => i.category)])];
     const nav = [`<a href="${BASE}" class="${!curCat && page === "home" && !params.get("q") ? "on" : ""}">${t("home")}</a>`]
-      .concat(cats.map((c) => `<a href="${BASE}?cat=${c}" class="${curCat === c ? "on" : ""}">${esc(t(c))}</a>`)).join("");
+      .concat(cats.map((c) => `<a href="${BASE}?cat=${c}" class="${curCat === c ? "on" : ""}">${esc(t(c))}</a>`))
+      .concat(VIDS.length ? [`<a href="${BASE}?cat=videos" class="nav-vid ${curCat === "videos" ? "on" : ""}">${I.play}${t("videos")}</a>`] : []).join("");
     h.innerHTML = `
       <a class="skip" href="#main">Skip to content</a>
       <div class="topbar"><div class="wrap">
@@ -217,7 +254,7 @@
 
   /* ---------- 8. Card templates ---------- */
   const img = (i) => i.image ? `<img src="${esc(i.image.startsWith("http") ? i.image : BASE + i.image.replace(/^\//, ""))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : "";
-  const ph = (i) => `<div class="ph ph-${esc(i.category)}">KAVORA</div>`;
+  const ph = (i) => `<div class="ph ph-${esc(i.category)}">KAVORA</div>${i.youtube_id ? `<span class="play-badge" aria-hidden="true">${I.play}</span>` : ""}`;
   const meta = (i, withAuthor = true) => `<div class="meta">${withAuthor ? `<span class="src">${esc(i.author)}</span><span class="sep"></span>` : ""}
       <time datetime="${esc(i.published)}" title="${esc(fullDate(new Date(i.published), { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }))}">${ago(i.published)}</time>
       ${i.read_min ? `<span class="sep"></span><span>${t("minRead", i.read_min)}</span>` : ""}</div>`;
@@ -241,6 +278,32 @@
   const listItem = (i) => `
     <div class="list-item"><div class="lt">${ph(i)}${img(i)}</div>
       <div><h4><a class="stretched" href="${esc(i.link)}">${esc(i.title)}</a></h4>${meta(i, false)}</div></div>`;
+
+  const vCard = (v) => `
+    <article class="card vcard">
+      <div class="thumb"><div class="ph ph-local">KAVORA</div><img src="${esc(v.thumbnail || ytThumb(v.youtube_id))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+        <span class="play-badge big" aria-hidden="true">${I.play}</span></div>
+      <div class="card-body"><h3><button class="stretched vplay" data-yt="${esc(v.youtube_id)}" data-title="${esc(v.title)}">${esc(v.title)}</button></h3>
+        <div class="meta"><span class="src">YouTube</span><span class="sep"></span><time datetime="${esc(v.published_at)}">${ago(v.published_at)}</time></div></div>
+    </article>`;
+  function openVideo(id, title) {
+    if (!/^[\w-]{11}$/.test(id)) return;
+    const m = document.createElement("div");
+    m.className = "vmodal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", title || "Video");
+    m.innerHTML = `<div class="vbox"><div class="vhead"><b>${esc(title || "")}</b><button class="vclose" aria-label="${t("close")}">✕</button></div>
+      <div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="${esc(title || "")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      <div class="vfoot"><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${I.youtube} YouTube</a>${SITE.social.youtube ? `<a class="sub" href="${esc(SITE.social.youtube)}" target="_blank" rel="noopener">${t("ytSub")}</a>` : ""}</div></div>`;
+    const close = () => { m.remove(); document.body.style.overflow = ""; removeEventListener("keydown", onKey); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".vclose")) close(); });
+    addEventListener("keydown", onKey);
+    document.body.append(m); document.body.style.overflow = "hidden"; $(".vclose", m).focus();
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest(".vplay"); if (b) { e.preventDefault(); openVideo(b.dataset.yt, b.dataset.title); } });
+  const videoSection = (n = 4) => {
+    const v = vpool().slice(0, n);
+    return v.length ? `<section class="section videos-sec">${sectionHead(t("videoNews"), `${BASE}?cat=videos`)}<div class="grid vgrid">${v.map(vCard).join("")}</div></section>` : "";
+  };
 
   /* ---------- 9. Pages ---------- */
   function sidebarHTML(items) {
@@ -282,6 +345,7 @@
     // Latest grid (next 6 stories)
     const latest = take(6);
     if (latest.length) html += `<section class="section">${sectionHead(t("latest"))}<div class="grid ${["", "one", "two", ""][latest.length] || ""}">${latest.map((i) => card(i)).join("")}</div></section>`;
+    html += videoSection(4);
 
     // Category blocks (only when there's enough left)
     const cats = [...new Set(items.map((i) => i.category))];
@@ -302,6 +366,48 @@
     html += `</div><aside class="sidebar">${sidebarHTML(items)}</aside></div></div>`;
     main.innerHTML = html;
     if (remaining.length) paginate(remaining, $("#moreGrid"), $("#moreBtn"), 9);
+  }
+
+  function renderVideos(main) {
+    const v = vpool();
+    document.title = `${t("videoNews")} — Kavora News`;
+    main.innerHTML = `<div class="wrap"><div class="layout"><div>
+      <div class="page-title"><div><h1>${t("videoNews")}</h1></div><span class="time-pill">${v.length}</span></div>
+      ${v.length ? `<div class="grid vgrid">${v.map(vCard).join("")}</div>` : `<div class="empty"><b>🎬</b><strong>${t("noVideos")}</strong></div>`}
+      ${SITE.social.youtube ? `<div class="load-more"><a class="btn" href="${esc(SITE.social.youtube)}" target="_blank" rel="noopener">${t("ytSub")}</a></div>` : ""}
+      </div><aside class="sidebar">${sidebarHTML(pool())}</aside></div></div>`;
+  }
+
+  /* Dynamic article page (read.html?s=slug) — for stories published in Studio
+     before the next static build has finished. */
+  async function renderRead(main) {
+    const slug = params.get("s") || "";
+    const known = all().find((i) => i.slug === slug);
+    if (known && !known.url.startsWith("read.html")) { location.replace(BASE + known.url); return; }
+    let a = null;
+    try { a = (await fetch(`${SB.url}/functions/v1/api/articles/${encodeURIComponent(slug)}`).then((r) => (r.ok ? r.json() : null)))?.data; } catch {}
+    if (!a) { main.innerHTML = `<div class="wrap"><div class="empty"><b>🗞️</b><strong>${t("notFound")}</strong><br><br><a class="btn" href="${BASE}">← Kavora News</a></div></div>`; return; }
+    document.documentElement.lang = a.lang; document.body.dataset.cat = a.category; document.body.dataset.slug = a.slug;
+    document.title = `${a.title} | Kavora News`;
+    const L = (k) => (T[a.lang] || T.si)[k];
+    const fig = a.youtube_id ? `<figure class="article-hero video-hero"><div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(a.youtube_id)}?rel=0" title="${esc(a.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></figure>`
+      : a.image_url ? `<figure class="article-hero"><img src="${esc(a.image_url)}" alt="${esc(a.title)}">${a.image_caption ? `<figcaption>${esc(a.image_caption)}</figcaption>` : ""}</figure>` : "";
+    main.innerHTML = `<div class="wrap"><div class="article-wrap"><article class="article">
+      <nav class="crumbs"><a href="${BASE}">${esc(L("home"))}</a><span>›</span><a href="${BASE}?cat=${esc(a.category)}">${esc(L(a.category) || a.category)}</a></nav>
+      <a class="cat-tag" href="${BASE}?cat=${esc(a.category)}">${esc(L(a.category) || a.category)}</a>
+      <h1>${esc(a.title)}</h1>${a.summary ? `<p class="lede">${esc(a.summary)}</p>` : ""}
+      <div class="byline"><div class="who"><div class="av">${esc((a.author_name || "K")[0].toUpperCase())}</div><div><b>${esc(a.author_name)}</b><span><time datetime="${esc(a.published_at)}" data-full>${esc(a.published_at)}</time></span></div></div>
+        <div class="share"><button class="cp" aria-label="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button></div></div>
+      ${fig}<div class="prose">${a.body_html}</div>
+      <div class="article-foot"><a class="btn ghost" href="${BASE}">← Kavora News</a></div><section id="readNext"></section>
+      </article><aside class="sidebar" id="articleSide"></aside></div></div>`;
+    renderArticleExtras(); renderArticleSide(); countView(a.slug);
+  }
+
+  function countView(slug) {
+    if (!slug || store.get("kn-v-" + slug)) return;
+    store.set("kn-v-" + slug, "1");
+    fetch(`${SB.url}/rest/v1/rpc/increment_view`, { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ p_slug: slug }), keepalive: true }).catch(() => {});
   }
 
   function renderList(main) {
@@ -379,29 +485,34 @@
     setInterval(async () => {
       if (document.hidden) return;
       try {
-        const a = await fetch(`${BASE}data/articles.json?t=${Date.now()}`).then((r) => r.json());
         const sig = (x) => (x.items || []).map((i) => i.id).join();
-        if (sig(a) !== sig(ARTS)) {
+        const before = sig(ARTS), prevA = ARTS, prevV = VIDS;
+        await loadData(true);
+        const changed = sig(ARTS) !== before;
+        const fresh = ARTS, freshV = VIDS; ARTS = prevA; VIDS = prevV;   // apply only when the reader clicks
+        if (changed && page === "home") {
           let p = $(".new-pill");
           if (!p) {
             p = document.createElement("button"); p.className = "new-pill"; document.body.append(p);
-            p.addEventListener("click", async () => { p.classList.remove("show"); await loadData(true); render(); scrollTo({ top: 0, behavior: "smooth" }); });
+            p.addEventListener("click", () => { p.classList.remove("show"); ARTS = p._a; VIDS = p._v; render(); scrollTo({ top: 0, behavior: "smooth" }); });
           }
+          p._a = fresh; p._v = freshV;
           p.textContent = t("newStories"); p.classList.add("show");
         }
       } catch {}
       $$("time[datetime]:not([data-full])").forEach((el) => (el.textContent = ago(el.getAttribute("datetime"))));
-    }, 5 * 60 * 1000);
+    }, 3 * 60 * 1000);
   }
 
   /* ---------- 11. Boot ---------- */
   let first = true;
   function render() {
-    if (page !== "article") document.documentElement.lang = lang;
+    if (page !== "article" && page !== "read") document.documentElement.lang = lang;
     renderHeader(); renderFooter();
     const main = $("#main");
-    if (page === "home") (params.get("q") || curCat) ? renderList(main) : renderHome(main);
-    else if (page === "article") { if (first) renderArticleExtras(); renderArticleSide(); }
+    if (page === "home") curCat === "videos" ? renderVideos(main) : (params.get("q") || curCat) ? renderList(main) : renderHome(main);
+    else if (page === "article") { if (first) { renderArticleExtras(); countView(document.body.dataset.slug); } renderArticleSide(); }
+    else if (page === "read") { if (first) renderRead(main); else renderArticleSide(); }
     renderTicker();
     $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
     first = false;
@@ -409,7 +520,7 @@
 
   (async () => {
     renderHeader(); renderFooter();
-    if (page === "home") skeleton($("#main"));
+    if (page === "home" || page === "read") skeleton($("#main"));
     if (!navigator.onLine) toast(t("offline"));
     await loadData();
     render();

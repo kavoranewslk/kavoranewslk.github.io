@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavora News API</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Sinhala:wght@400;600&display=swap">
+  <link rel="stylesheet" href="studio.css?v=1">
+  <style>
+    body { background: var(--bg); }
+    .doc { max-width: 920px; margin: 0 auto; padding: 0 20px 60px; }
+    .hero { background: linear-gradient(160deg, var(--navy), #060f1e); color: #fff; padding: 36px 0 30px; margin-bottom: 26px; }
+    .hero .doc { padding-bottom: 0; }
+    .hero img { width: 220px; }
+    .hero h1 { font-size: 30px; margin: 14px 0 6px; font-weight: 800; }
+    .hero p { color: #b8c4d8; margin: 0; }
+    .base { margin-top: 16px; background: rgba(255,255,255,.08); padding: 10px 14px; border-radius: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; word-break: break-all; }
+    .ep { background: #fff; border-radius: 12px; box-shadow: var(--sh); padding: 18px 20px; margin-bottom: 14px; }
+    .ep h2 { font-size: 16px; display: flex; gap: 10px; align-items: center; font-family: ui-monospace, Menlo, monospace; }
+    .m { font: 800 11px Inter, sans-serif; padding: 3px 8px; border-radius: 6px; background: #e7f6ee; color: var(--ok); }
+    .ep p { color: var(--ink-2); margin: 8px 0; }
+    .ep table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+    .ep td { padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+    .ep td:first-child { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; color: var(--red); width: 130px; }
+    pre { background: #0d1424; color: #d7e2f3; padding: 14px; border-radius: 10px; overflow: auto; font-size: 12.5px; line-height: 1.55; max-height: 340px; margin: 10px 0 0; }
+    .try { display: flex; gap: 8px; margin-top: 10px; }
+    .try input { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+    h3.sec { font-size: 18px; margin: 30px 0 12px; }
+  </style>
+</head>
+<body>
+  <div class="hero"><div class="doc">
+    <a href="/"><img src="/assets/img/brand/kavora-logo-horizontal-dark.svg" alt="Kavora News"></a>
+    <h1>Kavora News API</h1>
+    <p>Free, public, read-only JSON API for Kavora News stories and videos. CORS enabled — use it from any website or app.</p>
+    <div class="base">https://vsxrvnhqafnvxsxaovuv.supabase.co/functions/v1/api</div>
+  </div></div>
+
+  <div class="doc" id="eps"></div>
+
+  <div class="doc">
+    <h3 class="sec">Example (JavaScript)</h3>
+<pre>const API = "https://vsxrvnhqafnvxsxaovuv.supabase.co/functions/v1/api";
+const { data } = await fetch(`${API}/articles?lang=si&amp;limit=5`).then(r => r.json());
+data.forEach(a => console.log(a.title, a.url));</pre>
+    <h3 class="sec">Notes</h3>
+    <ul class="muted">
+      <li>Only published stories are returned (drafts &amp; scheduled stories are never exposed).</li>
+      <li>Responses are cached for ~60 seconds.</li>
+      <li>Dates are ISO-8601 UTC. Sri Lanka time = UTC+05:30.</li>
+      <li>RSS feed: <a href="/feed.xml">/feed.xml</a></li>
+    </ul>
+    <p class="muted small" style="margin-top:30px">© Kavora News · <a href="/studio/">Studio</a></p>
+  </div>
+
+  <script>
+  const API = "https://vsxrvnhqafnvxsxaovuv.supabase.co/functions/v1/api";
+  const EPS = [
+    { p: "/articles", d: "Latest published stories, newest first.", q: [["lang", "si or en"], ["category", "local, world, business, sports, tech, entertainment, health, politics"], ["q", "search text (title / summary)"], ["featured", "true → only featured"], ["limit", "1–100 (default 20)"], ["offset", "for paging"]], ex: "/articles?lang=si&limit=3" },
+    { p: "/articles/{slug}", d: "One story with full Markdown body and rendered HTML.", q: [], ex: "/articles/welcome-to-kavora-news" },
+    { p: "/videos", d: "YouTube video news shown on the site.", q: [["lang", "si or en"], ["limit", "1–100"], ["offset", "for paging"]], ex: "/videos?limit=3" },
+    { p: "/categories", d: "Categories with story counts.", q: [["lang", "si or en"]], ex: "/categories" },
+    { p: "/settings", d: "Public site info (social links, contact email).", q: [], ex: "/settings" },
+  ];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  document.getElementById("eps").innerHTML = EPS.map((e, i) => `
+    <div class="ep"><h2><span class="m">GET</span>${esc(e.p)}</h2><p>${esc(e.d)}</p>
+      ${e.q.length ? `<table>${e.q.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</table>` : ""}
+      <div class="try"><input value="${esc(e.ex)}" id="u${i}"><button class="btn dark sm" data-i="${i}">Try it ▶</button></div>
+      <pre id="o${i}" hidden></pre></div>`).join("");
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-i]"); if (!b) return;
+    const i = b.dataset.i, out = document.getElementById("o" + i);
+    out.hidden = false; out.textContent = "Loading…";
+    try { const r = await fetch(API + document.getElementById("u" + i).value); out.textContent = `HTTP ${r.status}\n` + JSON.stringify(await r.json(), null, 2); }
+    catch (e) { out.textContent = e.message; }
+  });
+  </script>
+</body>
+</html>

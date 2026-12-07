@@ -10,7 +10,26 @@
 
 ---
 
-## ✍️ අලුත් පුවතක් දාන්නේ කොහොමද? (GitHub website එකෙන්ම)
+## 🎛️ Kavora Studio — admin panel (හොඳම ක්‍රමය)
+
+**https://kavoranewslk.github.io/studio/** → `kavoranewslkofficial@gmail.com` එකෙන් login වෙන්න.
+
+| කොටස | කරන දේ |
+|---|---|
+| **New article** | සිංහල/English පුවත්, cover photo upload, YouTube link, ⭐ featured, ⚡ breaking, ⏰ schedule (ලංකා වේලාව) |
+| **Articles** | සොයන්න, edit, duplicate, delete, reads ගණන |
+| **Videos** | YouTube link එකක් දාලා site එකේ පෙන්වන්න · channel එකේ අලුත් videos විනාඩි 30කට වරක් auto-import · Studio එකෙන්ම YouTube upload |
+| **Media** | Images upload (auto-resize → WebP) |
+| **Settings** | YouTube channel, Google Client ID, social links, password |
+| **Team** | Writers / editors එකතු කරන්න |
+
+Publish කළ ගමන් පුවත site එකේ **එවෙලේම** පෙනෙනවා (Supabase live). SEO page එක GitHub Actions මගින් ~විනාඩියකින් build වෙනවා.
+
+**Public API:** `https://vsxrvnhqafnvxsxaovuv.supabase.co/functions/v1/api` — docs: [/studio/api.html](https://kavoranewslk.github.io/studio/api.html)
+
+Backend: Supabase project `kavora-news` (`vsxrvnhqafnvxsxaovuv`) — DB + Auth + Storage + Edge Functions (`supabase/functions/`).
+
+## ✍️ Markdown ක්‍රමය (විකල්ප — GitHub website එකෙන්ම)
 
 1. `content/articles/` folder එකට යන්න → **Add file → Create new file**
 2. නම: `2026-12-10-my-story.md` වගේ
