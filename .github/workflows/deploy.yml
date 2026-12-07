@@ -38,6 +38,9 @@ jobs:
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
+      - name: Drop cached Supabase responses (always build with fresh news)
+        run: rm -rf .next/cache/fetch-cache
+
       - name: Type-check
         run: npm run typecheck
 

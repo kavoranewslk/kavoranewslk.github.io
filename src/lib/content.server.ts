@@ -22,9 +22,12 @@ const NOW = new Date();
 
 const marked = new Marked({ gfm: true, breaks: false });
 
+const BUILD_KEY = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT || 1}` : String(Date.now());
+
 async function sbGet<T>(query: string): Promise<T> {
   const r = await fetch(`${SB_URL}/rest/v1/${query}`, {
-    headers: { apikey: SB_KEY, Accept: "application/json", "User-Agent": "kavora-build" },
+    // Unique per build: keeps Next's persisted fetch cache (.next/cache) from serving stale rows.
+    headers: { apikey: SB_KEY, Accept: "application/json", "User-Agent": "kavora-build", "X-Kavora-Build": BUILD_KEY },
   });
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
   return (await r.json()) as T;
