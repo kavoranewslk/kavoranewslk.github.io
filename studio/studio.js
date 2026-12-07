@@ -724,11 +724,16 @@
     const m = modal("Upload video to YouTube", `
       <div class="note info">You'll be asked to sign in with the Google account that owns the <b>Kavora News YouTube channel</b>.</div>
       <label>Video file<input type="file" id="upFile" accept="video/*"></label>
-      <label>Title<input type="text" id="upTitle" maxlength="100" value="${esc(title)}"></label>
-      <label>Description<textarea id="upDesc" rows="4" maxlength="5000">${esc(description)}${description ? "\n\n" : ""}Kavora News — ${CFG.site}</textarea></label>
+      <label>Title<input type="text" id="upTitle" maxlength="100" value="${esc(title ? (title.length > 84 ? title.slice(0, 84) : title) + " | Kavora News" : "")}" placeholder="සිරස්තලය | Kavora News"></label>
+      <label>Description<textarea id="upDesc" rows="6" maxlength="5000">${esc(description ? "📰 " + description + "\n\n" : "")}━━━━━━━━━━━━━━━━━━
+🌐 සම්පූර්ණ පුවත / Full story: ${CFG.site}
+🔔 Subscribe: https://www.youtube.com/@kavoranewstv?sub_confirmation=1
+📧 පුවතක් තිබේද? kavoranewslkofficial@gmail.com
+
+#KavoraNews #SriLankaNews #SinhalaNews</textarea></label>
       <div class="grid2">
         <label>Privacy<select id="upPriv"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label>
-        <label>Tags (comma separated)<input type="text" id="upTags" value="Kavora News, Sri Lanka, news"></label>
+        <label>Tags (comma separated)<input type="text" id="upTags" value="Kavora News, කවෝරා පුවත්, Sri Lanka news, Sinhala news, ශ්‍රී ලංකා පුවත්, සිංහල පුවත්, lanka news, news sinhala, අද පුවත්"></label>
       </div>
       <label class="check"><input type="checkbox" id="upSite" checked> Also show this video on the website</label>
       <div id="upProg" hidden><div class="progress"><i></i></div><span class="small muted" id="upTxt"></span></div>`,
