@@ -4,11 +4,21 @@ Channel: **https://www.youtube.com/@kavoranewstv** · Channel ID: `UCY3ryRcnur5o
 
 ---
 
-## ⚡ 0. Auto-setup (ලේසිම ක්‍රමය)
+## ⚡ 0. Studio → YouTube channel (full control)
 
-**Studio → Settings → ⚡ Set up my YouTube channel** → Google account එකෙන් login → **Allow**.
-Banner, description, keywords, country, language, watermark සහ playlists 6 auto set වෙනවා.
-Profile picture, links සහ upload defaults විතරක් අතින් දාන්න ඕන (YouTube API එකෙන් ඒවාට ඉඩ දෙන්නේ නැහැ).
+**https://kavoranewslk.github.io/studio/#/channel** → **Connect with Google** (kavoranewslkofficial@gmail.com).
+
+| Tab | කරන්න පුළුවන් දේ |
+|---|---|
+| 📊 Overview | Channel health score, auto-fix, latest videos |
+| 🎨 Branding | **Banner designer** (live TV/desktop/phone preview), Kavora banner එක එක click එකෙන්, own image upload, watermark set/remove |
+| ✍️ Details | Description, keywords, country, language, channel trailer |
+| 🎬 Videos | Title/description/tags/category/privacy/schedule edit, playlists, thumbnail, website එකට දාන්න, delete |
+| 📂 Playlists | Create / edit / delete, videos add/remove, Kavora playlists 6 එක click එකෙන් |
+| 🖼 Thumbnail maker | Kavora style thumbnails (Sinhala), video එකට කෙලින්ම set කරන්න |
+
+YouTube API එකෙන් **බැරි** දේවල් 3යි (YouTube Studio එකේ අතින්): **Channel name**, **Profile picture**, **Links/contact email**.
+Profile picture: `kavora-youtube-profile-800.png` (TV style) හෝ `kavora-youtube-profile-icon-800.png` (badge).
 
 ## 🖼️ 1. Images (මේ folder එකේම තියෙනවා)
 

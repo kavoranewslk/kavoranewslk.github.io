@@ -179,8 +179,8 @@
   }, 1500);
 
   /* ---------- router ---------- */
-  const ROUTES = { dashboard: Dashboard, articles: Articles, new: () => Editor(null), edit: (id) => Editor(id), videos: Videos, media: Media, settings: Settings, team: Team };
-  const TITLES = { dashboard: "Dashboard", articles: "Articles", new: "New article", edit: "Edit article", videos: "Videos · YouTube", media: "Media library", settings: "Settings", team: "Team" };
+  const ROUTES = { channel: (a) => window.KVChannel(a), dashboard: Dashboard, articles: Articles, new: () => Editor(null), edit: (id) => Editor(id), videos: Videos, media: Media, settings: Settings, team: Team };
+  const TITLES = { channel: "YouTube channel", dashboard: "Dashboard", articles: "Articles", new: "New article", edit: "Edit article", videos: "Videos · YouTube", media: "Media library", settings: "Settings", team: "Team" };
   function route() {
     if (!ME) return;
     const [r = "dashboard", arg] = location.hash.replace(/^#\/?/, "").split("/");
@@ -699,7 +699,10 @@
     const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.onload = res; s.onerror = () => rej(new Error("Couldn't load Google sign-in")); document.head.append(s);
   }));
   const YT_UPLOAD = "https://www.googleapis.com/auth/youtube.upload", YT_FULL = "https://www.googleapis.com/auth/youtube";
-  const gTokens = {}; // scope → { access_token, exp }
+  const gTokens = (() => { try { return JSON.parse(sessionStorage.getItem("kv-gtok") || "{}"); } catch { return {}; } })(); // scope → { access_token, exp }
+  const saveTokens = () => { try { sessionStorage.setItem("kv-gtok", JSON.stringify(gTokens)); } catch {} };
+  const hasToken = (scope = YT_FULL) => { const c = gTokens[scope] || gTokens[YT_FULL]; return !!(c && c.exp > Date.now() + 60000); };
+  const dropTokens = () => { for (const k in gTokens) delete gTokens[k]; saveTokens(); };
   async function googleToken(clientId, scope = YT_UPLOAD) {
     const c = gTokens[scope] || gTokens[YT_FULL];
     if (c && c.exp > Date.now() + 60000) return c.access_token;
@@ -708,10 +711,10 @@
       const tc = google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope,
-        callback: (r) => { if (r.error) return rej(new Error(r.error_description || r.error)); gTokens[scope] = { access_token: r.access_token, exp: Date.now() + r.expires_in * 1000 }; res(r.access_token); },
+        callback: (r) => { if (r.error) return rej(new Error(r.error_description || r.error)); gTokens[scope] = { access_token: r.access_token, exp: Date.now() + r.expires_in * 1000 }; saveTokens(); sessionStorage.setItem("kv-gok", "1"); res(r.access_token); },
         error_callback: (e) => rej(new Error(e.message || e.type || "Google sign-in cancelled")),
       });
-      tc.requestAccessToken({ prompt: "consent" });
+      tc.requestAccessToken({ prompt: sessionStorage.getItem("kv-gok") ? "" : "consent" });
     });
   }
   function uploadDialog({ title = "", description = "", onDone } = {}) {
@@ -790,7 +793,7 @@
       } catch (e) {
         delete m.dataset.busy; $("#upGo", m).disabled = false; $("#upCancel", m).disabled = false;
         txt.textContent = "✖ " + e.message; toast(e.message, "bad");
-        if (/auth|token|credential/i.test(e.message)) { delete gTokens[YT_UPLOAD]; delete gTokens[YT_FULL]; }
+        if (/auth|token|credential/i.test(e.message)) dropTokens();
       }
     };
   }
@@ -835,7 +838,7 @@
   /* ---------- One-click YouTube channel setup (branding via YouTube Data API) ---------- */
   const YT_KIT = {
     channelId: "UCY3ryRcnur5o3bZSLpEIcsQ",
-    banner: "/assets/img/brand/youtube/kavora-youtube-banner-2560x1440.png",
+    banner: "/assets/img/brand/youtube/kavora-youtube-banner-2560x1440.jpg",
     watermark: "/assets/img/brand/youtube/kavora-youtube-watermark-150.png",
     profile: "/assets/img/brand/youtube/kavora-youtube-profile-800.png",
     description: `📰 Kavora News — ශ්‍රී ලංකාවේ නවතම පුවත් සිංහලෙන් සහ English වලින්.
@@ -869,7 +872,9 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
       const reason = j.error?.errors?.[0]?.reason || "";
       const msg = j.error?.message || `HTTP ${r.status}`;
       const err = new Error(reason === "accessNotConfigured" || /has not been used|is disabled/i.test(msg) ? "API_DISABLED" : msg.replace(/<[^>]+>/g, ""));
-      err.raw = msg; throw err;
+      err.raw = msg; err.status = r.status; err.reason = reason;
+      if (r.status === 401) dropTokens();
+      throw err;
     }
     return j;
   }
@@ -905,7 +910,7 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
           li = log("⏳ Uploading banner…");
           try {
             const img = await fetch(YT_KIT.banner).then((x) => x.blob());
-            const b = await ytApi(token, "channelBanners/insert?uploadType=media", { method: "POST", upload: true, body: img, headers: { "Content-Type": "image/png" } });
+            const b = await ytApi(token, "channelBanners/insert?uploadType=media", { method: "POST", upload: true, body: img, headers: { "Content-Type": img.type || "image/jpeg" } });
             bannerUrl = b.url; ok(li, "Banner uploaded");
           } catch (e) { if (e.message === "API_DISABLED") throw e; bad(li, "Banner: " + esc(e.message)); }
         }
@@ -915,7 +920,7 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
             const bs = ch.brandingSettings || {};
             const channel = { ...(bs.channel || {}) };
             if ($("#ys2", m).checked) Object.assign(channel, { description: YT_KIT.description, keywords: YT_KIT.keywords, country: "LK", defaultLanguage: "si" });
-            const body = { id: ch.id, brandingSettings: { channel, ...(bs.watch ? { watch: bs.watch } : {}), image: { ...(bs.image || {}), ...(bannerUrl ? { bannerExternalUrl: bannerUrl } : {}) } } };
+            const body = { id: ch.id, brandingSettings: { channel, image: { ...(bs.image || {}), ...(bannerUrl ? { bannerExternalUrl: bannerUrl } : {}) } } };
             if (!Object.keys(body.brandingSettings.image).length) delete body.brandingSettings.image;
             await ytApi(token, "channels?part=brandingSettings", { method: "PUT", body: JSON.stringify(body) });
             ok(li, ($("#ys2", m).checked ? "Description, keywords, country &amp; language saved" : "") + (bannerUrl ? ($("#ys2", m).checked ? " + banner applied" : "Banner applied") : ""));
@@ -951,7 +956,7 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
         log(`🖼 <b>Profile picture</b> → Branding → Picture → <a href="${YT_KIT.profile}" download>download kavora-youtube-profile-800.png</a>`);
         log(`🔗 <b>Links</b> → Basic info → Links → Website: <code>${CFG.site}</code> · Contact email: <code>kavoranewslkofficial@gmail.com</code>`);
         log(`⚙ <b>Upload defaults</b> → see <a href="https://github.com/kavoranewslk/kavoranewslk.github.io/blob/main/assets/img/brand/youtube/README.md" target="_blank">kit README</a>`);
-        toast("YouTube channel set up ✓", "ok");
+        toast("YouTube channel set up ✓", "ok"); window.dispatchEvent(new Event("kv-channel-changed"));
       } catch (e) {
         if (e.message === "API_DISABLED") {
           log(`❌ <b>YouTube Data API v3 is not enabled</b> in your Google Cloud project. <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=kavoranewslk" target="_blank">Open it → click ENABLE</a>, wait 2 minutes, then try again.`, "var(--red)");
@@ -976,7 +981,7 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
         <div>
           ${canEdit ? `<div class="card" style="border:2px solid #ff0033"><h3>⚡ Auto-setup YouTube channel</h3>
             <p class="muted small" style="margin:-6px 0 12px">One click: banner, description, keywords, watermark and playlists for <b>@kavoranewstv</b>. Needs the Google OAuth Client ID below.</p>
-            <button class="btn yt" id="sYtSetup" ${yt.google_client_id ? "" : "disabled"}>⚡ Set up my YouTube channel</button></div>` : ""}
+            <div class="row"><a class="btn yt" href="#/channel">◉ Open YouTube channel manager</a><button class="btn" id="sYtSetup" ${yt.google_client_id ? "" : "disabled"}>⚡ Quick auto-setup</button></div></div>` : ""}
           <div class="card"><h3>YouTube channel <span class="pill yt">▶ auto-import</span></h3>
             <p class="muted small" style="margin-top:-6px">New videos on your channel appear on the website automatically (every 30 minutes). No API key needed.</p>
             <label>Channel link, @handle or channel ID
@@ -1099,6 +1104,13 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
       x.ok ? (toast("Member added ✓", "ok"), Team()) : toast(x.error, "bad");
     };
   }
+
+  /* ---------- shared API for studio/channel.js ---------- */
+  window.KV = {
+    sb, CFG, CATS, $, $$, esc, toast, modal, confirmBox, view, fmt, ago, toSL, fromSL, debounce, ytThumb, fn, loadSettings, uploadImage,
+    get SETTINGS() { return SETTINGS; }, get ME() { return ME; },
+    googleToken, hasToken, dropTokens, ytApi, YT_FULL, YT_KIT, ytSetupDialog, uploadDialog,
+  };
 
   /* ---------- boot ---------- */
   (async () => {
