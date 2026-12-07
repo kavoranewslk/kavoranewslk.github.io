@@ -12,6 +12,9 @@ import { ChannelVideos } from "./ChannelVideos";
 import { Details } from "./Details";
 import { Playlists } from "./Playlists";
 import { ThumbsTab } from "./ThumbMaker";
+import { Automation } from "./Automation";
+import { YtAnalytics } from "./YtAnalytics";
+import { connectPermanently, serverToken } from "../lib/ytServer";
 import { bannerFull, chUrl, errText, loadChannel, loadPlaylists, loadUploads, PrivPill, resetCache, S, studioUrl, tok, useYt, YtErr } from "./yt";
 
 export const TABS = [
@@ -21,6 +24,8 @@ export const TABS = [
   ["videos", "🎬 Videos"],
   ["playlists", "📂 Playlists"],
   ["thumbs", "🖼 Thumbnail maker"],
+  ["automation", "⚡ Automation"],
+  ["ytanalytics", "📈 Analytics"],
 ] as const;
 export type TabKey = (typeof TABS)[number][0];
 
@@ -44,7 +49,7 @@ export function Channel({ initialTab }: { initialTab?: string }) {
 
   const load = useCallback(async () => {
     if (!S.clientId) return setPhase("noclient");
-    if (!hasToken()) return setPhase("connect");
+    if (!hasToken() && !(await serverToken())) return setPhase("connect");
     setPhase("loading");
     try {
       await loadChannel();
@@ -57,6 +62,12 @@ export function Channel({ initialTab }: { initialTab?: string }) {
   }, []);
 
   useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has("yt") || q.has("yt_error")) {
+      if (q.get("yt") === "connected") toast("YouTube connected permanently ✓ Automation is ON", "ok");
+      else toast(`Google connect failed: ${q.get("yt_error")}`, "bad");
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
     load();
     const onChange = () => {
       resetCache();
@@ -98,10 +109,13 @@ export function Channel({ initialTab }: { initialTab?: string }) {
     upload,
   };
 
-  const disconnect = () => {
+  const disconnect = async () => {
     forgetGoogle();
     resetCache();
-    toast("Google disconnected", "ok");
+    if (await serverToken()) {
+      toast("Browser session cleared. The permanent connection is still ON — disconnect it in ⚡ Automation.", "ok");
+      openTab("automation");
+    } else toast("Google disconnected", "ok");
     load();
   };
 
@@ -126,20 +140,37 @@ export function Channel({ initialTab }: { initialTab?: string }) {
           Manage <span style={{ color: "#ff0033" }}>@kavoranewstv</span> from Studio
         </h2>
         <p className="muted">Banner · profile · watermark · description · keywords · videos · thumbnails · playlists — all in one place.</p>
-        <button
-          className="btn yt"
-          style={{ fontSize: 16, padding: "12px 22px" }}
-          onClick={async () => {
-            try {
-              await tok();
-              load();
-            } catch (e) {
-              toast(errText(e), "bad");
-            }
-          }}
-        >
-          Connect with Google
-        </button>
+        <div className="row" style={{ justifyContent: "center" }}>
+          <button
+            className="btn yt"
+            style={{ fontSize: 16, padding: "12px 22px" }}
+            onClick={async () => {
+              try {
+                await connectPermanently();
+              } catch (e) {
+                toast(errText(e), "bad");
+              }
+            }}
+          >
+            🔒 Connect permanently (automation)
+          </button>
+          <button
+            className="btn"
+            onClick={async () => {
+              try {
+                await tok();
+                load();
+              } catch (e) {
+                toast(errText(e), "bad");
+              }
+            }}
+          >
+            Connect for this tab only
+          </button>
+        </div>
+        <p className="muted small">
+          <b>Permanent</b> = Studio stays connected for everyone on the team and scheduled rules run even when the Studio is closed.
+        </p>
         <ol className="ch-steps small">
           <li>
             Choose <b>{SITE.email}</b> (the channel owner).
@@ -268,6 +299,8 @@ export function Channel({ initialTab }: { initialTab?: string }) {
         {tab === "videos" && <ChannelVideos {...tabProps} />}
         {tab === "playlists" && <Playlists {...tabProps} />}
         {tab === "thumbs" && <ThumbsTab {...tabProps} />}
+        {tab === "automation" && <Automation {...tabProps} />}
+        {tab === "ytanalytics" && <YtAnalytics />}
       </div>
     </>
   );

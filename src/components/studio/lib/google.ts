@@ -3,6 +3,7 @@
  * Tokens live in sessionStorage only — closing the tab signs Google out.
  */
 import { SITE } from "@/lib/config";
+import { dropServerToken, serverToken } from "./ytServer";
 
 export const YT_UPLOAD = "https://www.googleapis.com/auth/youtube.upload";
 export const YT_FULL = "https://www.googleapis.com/auth/youtube";
@@ -57,6 +58,7 @@ export function hasToken(scope = YT_FULL) {
 }
 export function dropTokens() {
   save({});
+  dropServerToken();
 }
 export function forgetGoogle() {
   dropTokens();
@@ -85,6 +87,9 @@ export async function googleToken(clientId: string, scope = YT_UPLOAD): Promise<
   const t = tokens();
   const c = valid(t[scope]) ? t[scope] : valid(t[YT_FULL]) ? t[YT_FULL] : null;
   if (c) return c.access_token;
+  // permanent server-side connection (Automation tab) — no Google popup needed
+  const st = await serverToken();
+  if (st) return st;
   await loadGIS();
   return new Promise((res, rej) => {
     const tc = window.google!.accounts.oauth2.initTokenClient({
@@ -188,4 +193,5 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
   ] as [string, string][],
 };
 
-export const API_ENABLE_URL = "https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=kavoranewslk";
+export const API_ENABLE_URL = "https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=770679527086";
+export const ANALYTICS_ENABLE_URL = "https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com?project=770679527086";
