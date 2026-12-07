@@ -297,7 +297,9 @@ def build_rss_and_sitemap(articles: list[dict]):
 """
     (ROOT / "feed.xml").write_text(rss, "utf-8")
 
-    urls = [(f"{SITE_URL}/", "daily", "1.0"), (f"{SITE_URL}/about.html", "monthly", "0.4")]
+    urls = [(f"{SITE_URL}/", "daily", "1.0"), (f"{SITE_URL}/about.html", "monthly", "0.4"),
+            (f"{SITE_URL}/contact.html", "monthly", "0.4"), (f"{SITE_URL}/privacy.html", "yearly", "0.2"),
+            (f"{SITE_URL}/terms.html", "yearly", "0.2")]
     for c in sorted({a["category"] for a in articles}):
         urls.append((f"{SITE_URL}/?cat={c}", "daily", "0.6"))
     for a in articles:
@@ -308,7 +310,25 @@ def build_rss_and_sitemap(articles: list[dict]):
     (ROOT / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}\n</urlset>\n',
         "utf-8")
-    log("feed.xml + sitemap.xml written")
+    # Google News sitemap — stories from the last 2 days (max 1000)
+    cutoff = NOW - dt.timedelta(days=2)
+    news = []
+    for a in articles:
+        d = dt.datetime.fromisoformat(a["published"].replace("Z", "+00:00"))
+        if d < cutoff:
+            continue
+        news.append(f"""  <url>
+    <loc>{SITE_URL}/{html.escape(a['url'])}</loc>
+    <news:news>
+      <news:publication><news:name>{SITE_NAME}</news:name><news:language>{'si' if a.get('lang') == 'si' else 'en'}</news:language></news:publication>
+      <news:publication_date>{d.isoformat()}</news:publication_date>
+      <news:title>{html.escape(a['title'])}</news:title>
+    </news:news>
+  </url>""")
+    (ROOT / "news-sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n' + "\n".join(news[:1000]) + "\n</urlset>\n", "utf-8")
+    log(f"feed.xml + sitemap.xml + news-sitemap.xml ({len(news)} recent) written")
 
 
 if __name__ == "__main__":

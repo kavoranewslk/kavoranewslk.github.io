@@ -7,6 +7,9 @@
 //   GET  /videos                ?lang= &limit=20 &offset=0
 //   GET  /categories            ?lang=
 //   GET  /settings              public site settings (social links …)
+//   GET  /popular               most-read articles ?lang= &days=7 &limit=5
+//   GET  /comments?slug=        approved comments for an article
+//   POST /comments              { slug, name, body, parent_id?, website(honeypot), t }
 //   POST /youtube-sync          (cron only, header x-cron-secret)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { marked } from "npm:marked@12";
@@ -17,6 +20,49 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
 
 const db = createClient(SB_URL, ANON, { auth: { persistSession: false } });
+const admin = createClient(SB_URL, SERVICE, { auth: { persistSession: false } });
+
+async function sha(s: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+const clean = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+const COMMENT_COLS = "id,parent_id,name,body,is_staff,created_at";
+
+async function postComment(req: Request) {
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400); }
+  const { data: cfgRow } = await admin.from("settings").select("value").eq("key", "comments").maybeSingle();
+  const cfg = (cfgRow?.value ?? { enabled: true, moderation: "manual" }) as Record<string, unknown>;
+  if (cfg.enabled === false) return json({ ok: false, error: "Comments are closed" }, 403);
+  if (b.website) return json({ ok: true, status: "pending" }, 200, 0);            // honeypot → silently drop
+  const t = Number(b.t || 0);
+  if (!t || Date.now() - t < 3000) return json({ ok: false, error: "Please wait a moment and try again" }, 429);
+  const slug = String(b.slug ?? ""), name = clean(b.name, 60), body = clean(b.body, 2000);
+  if (!/^[a-z0-9-]{1,120}$/.test(slug)) return json({ ok: false, error: "bad article" }, 400);
+  if (name.length < 2) return json({ ok: false, error: "Name is too short" }, 400);
+  if (body.length < 2) return json({ ok: false, error: "Comment is too short" }, 400);
+  const { data: art } = await admin.from("articles").select("slug").eq("slug", slug).eq("status", "published").lte("published_at", new Date().toISOString()).maybeSingle();
+  if (!art) return json({ ok: false, error: "Article not found" }, 404);
+  let parent_id: string | null = null;
+  if (b.parent_id) {
+    const { data: par } = await admin.from("comments").select("id,article_slug,status").eq("id", String(b.parent_id)).maybeSingle();
+    if (!par || par.article_slug !== slug || par.status !== "approved") return json({ ok: false, error: "bad reply" }, 400);
+    parent_id = par.id;
+  }
+  const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "").split(",")[0].trim();
+  const ip_hash = await sha(`${ip}|${CRON_SECRET}`);
+  const since = new Date(Date.now() - 10 * 60000).toISOString();
+  const { count } = await admin.from("comments").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gte("created_at", since);
+  if ((count ?? 0) >= 4) return json({ ok: false, error: "Too many comments — try again in a few minutes" }, 429);
+  const { count: dup } = await admin.from("comments").select("id", { count: "exact", head: true }).eq("article_slug", slug).eq("body", body);
+  if (dup) return json({ ok: false, error: "This comment was already posted" }, 409);
+  const links = (body.match(/https?:\/\/|www\./gi) ?? []).length;
+  const status = links > 2 ? "spam" : cfg.moderation === "auto" && links === 0 ? "approved" : "pending";
+  const { data, error } = await admin.from("comments").insert({ article_slug: slug, parent_id, name, body, status, ip_hash }).select(COMMENT_COLS).single();
+  if (error) return json({ ok: false, error: error.message }, 500);
+  return json({ ok: true, status: status === "spam" ? "pending" : status, comment: status === "approved" ? data : null }, 200, 0);
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -83,13 +129,14 @@ Deno.serve(async (req) => {
       if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "forbidden" }, 403);
       return json(await youtubeSync(), 200, 0);
     }
+    if (path === "/comments" && req.method === "POST") return await postComment(req);
     if (req.method !== "GET") return json({ error: "method not allowed" }, 405);
 
     if (path === "/") {
       return json({
         name: "Kavora News API", version: "1.0",
         docs: `${SITE}/studio/api.html`,
-        endpoints: ["/articles", "/articles/{slug}", "/videos", "/categories", "/settings"],
+        endpoints: ["/articles", "/articles/{slug}", "/videos", "/categories", "/settings", "/popular", "/comments?slug="],
       }, 200, 300);
     }
 
@@ -134,8 +181,33 @@ Deno.serve(async (req) => {
       return json({ data: Object.entries(counts).map(([category, count]) => ({ category, count })).sort((a, b) => b.count - a.count) });
     }
 
+    if (path === "/popular") {
+      const days = int(q.get("days"), 7, 90), limit = int(q.get("limit"), 5, 20), lang = q.get("lang");
+      const since = new Date(Date.now() + 330 * 60000 - days * 86400000).toISOString().slice(0, 10);
+      const { data: rows } = await admin.from("article_views_daily").select("slug,views").gte("day", since).limit(5000);
+      const tally: Record<string, number> = {};
+      (rows ?? []).forEach((r) => (tally[r.slug] = (tally[r.slug] ?? 0) + r.views));
+      let qb = db.from("articles").select(LIST_COLS).order("views", { ascending: false }).limit(60);
+      if (lang) qb = qb.eq("lang", lang);
+      const { data, error } = await qb;
+      if (error) throw error;
+      const list = (data ?? []).map((a) => ({ ...shape(a), recent_views: tally[a.slug] ?? 0 }))
+        .sort((a, b) => b.recent_views - a.recent_views || (b.views ?? 0) - (a.views ?? 0) || +new Date(b.published_at) - +new Date(a.published_at))
+        .slice(0, limit);
+      return json({ days, data: list }, 200, 300);
+    }
+
+    if (path === "/comments") {
+      const slug = q.get("slug") ?? "";
+      if (!/^[a-z0-9-]{1,120}$/.test(slug)) return json({ error: "slug required" }, 400);
+      const { data, error } = await admin.from("comments").select(COMMENT_COLS).eq("article_slug", slug).eq("status", "approved").order("created_at", { ascending: true }).limit(300);
+      if (error) throw error;
+      const { data: cfg } = await admin.from("settings").select("value").eq("key", "comments").maybeSingle();
+      return json({ enabled: (cfg?.value as any)?.enabled !== false, count: data?.length ?? 0, data: data ?? [] }, 200, 20);
+    }
+
     if (path === "/settings") {
-      const { data, error } = await db.from("settings").select("key,value").in("key", ["social", "site"]);
+      const { data, error } = await db.from("settings").select("key,value").in("key", ["social", "site", "comments"]);
       if (error) throw error;
       return json({ data: Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) }, 200, 300);
     }

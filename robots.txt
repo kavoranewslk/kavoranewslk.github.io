@@ -3,3 +3,4 @@ Allow: /
 Disallow: /studio/
 Disallow: /read.html
 Sitemap: https://kavoranewslk.github.io/sitemap.xml
+Sitemap: https://kavoranewslk.github.io/news-sitemap.xml

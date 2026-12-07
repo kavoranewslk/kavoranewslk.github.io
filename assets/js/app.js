@@ -8,10 +8,10 @@
   const SITE = {
     name: "Kavora News",
     url: "https://kavoranewslk.github.io",
-    email: "kavoranewslk@gmail.com",       // ← ඔබගේ email එක දාන්න
+    email: "kavoranewslkofficial@gmail.com",       // ← ඔබගේ email එක දාන්න
     social: {                              // ← links දාන්න; හිස් ඒවා පෙන්වන්නේ නැහැ
       facebook: "",
-      youtube: "",
+      youtube: "https://www.youtube.com/@kavoranewstv",
       whatsapp: "",
       tiktok: "",
       x: "",
@@ -45,6 +45,13 @@
       offline: "අන්තර්ජාල සම්බන්ධතාවය නැත — පසුව නැවත උත්සාහ කරන්න.", by: "ලියූවේ",
       videos: "වීඩියෝ", videoNews: "වීඩියෝ පුවත්", watch: "නරඹන්න", noVideos: "තවම වීඩියෝ නැත",
       ytSub: "YouTube චැනලයට Subscribe වන්න", close: "වසන්න", notFound: "මෙම පුවත හමු නොවීය", views: (n) => `${n} වරක් කියවා ඇත`,
+      mostRead: "වැඩියෙන්ම කියවූ", lkToday: "ශ්‍රී ලංකාව අද", weather: "කාලගුණය", rates: "විනිමය අනුපාත", ratesNote: "රු. — දළ වශයෙන්",
+      cities: { colombo: "කොළඹ", kandy: "මහනුවර", galle: "ගාල්ල", jaffna: "යාපනය" },
+      comments: "අදහස්", commentsN: (n) => `අදහස් ${n}`, beFirst: "පළමු අදහස ඔබ ලියන්න!", yourName: "ඔබගේ නම", yourComment: "ඔබගේ අදහස ලියන්න…",
+      post: "පළ කරන්න", reply: "පිළිතුරු", cancel: "අවලංගු", sending: "යවමින්…", pendingMsg: "ස්තුතියි! ඔබගේ අදහස පරීක්ෂා කිරීමෙන් පසු පළ වේ.", postedMsg: "ඔබගේ අදහස පළ විය ✓",
+      commentRules: "කරුණාකර ගෞරවාන්විතව ලියන්න. අපහාස, වෛරී ප්‍රකාශ සහ spam ඉවත් කෙරේ.", commentsClosed: "මෙම පුවතට අදහස් වසා ඇත.", team: "Kavora කණ්ඩායම",
+      listen: "අසන්න", stop: "නවත්වන්න", textSize: "අකුරු ප්‍රමාණය", install: "Kavora News app එක install කරන්න", installBtn: "Install", notNow: "පසුව",
+      terms: "භාවිත කොන්දේසි", corrections: "නිවැරදි කිරීම්",
     },
     en: {
       tagline: "Sri Lanka's latest news, all in one place",
@@ -65,6 +72,13 @@
       offline: "You're offline — please try again later.", by: "By",
       videos: "Videos", videoNews: "Video News", watch: "Watch", noVideos: "No videos yet",
       ytSub: "Subscribe on YouTube", close: "Close", notFound: "Story not found", views: (n) => `${n} reads`,
+      mostRead: "Most read", lkToday: "Sri Lanka today", weather: "Weather", rates: "Exchange rates", ratesNote: "LKR — indicative",
+      cities: { colombo: "Colombo", kandy: "Kandy", galle: "Galle", jaffna: "Jaffna" },
+      comments: "Comments", commentsN: (n) => `${n} comments`, beFirst: "Be the first to comment!", yourName: "Your name", yourComment: "Write your comment…",
+      post: "Post", reply: "Reply", cancel: "Cancel", sending: "Sending…", pendingMsg: "Thanks! Your comment will appear after review.", postedMsg: "Your comment is live ✓",
+      commentRules: "Please be respectful. Abuse, hate speech and spam are removed.", commentsClosed: "Comments are closed for this story.", team: "Kavora team",
+      listen: "Listen", stop: "Stop", textSize: "Text size", install: "Install the Kavora News app", installBtn: "Install", notNow: "Not now",
+      terms: "Terms of use", corrections: "Corrections",
     },
   };
 
@@ -141,9 +155,9 @@
     const q = bust ? `?t=${Date.now()}` : `?v=${Math.floor(Date.now() / 300000)}`;
     const [stat, live, vids, sets, svids] = await Promise.all([
       fetch(`${BASE}data/articles.json${q}`).then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
-      sbGet("articles?select=slug,title,summary,lang,category,image_url,image_caption,youtube_id,author_name,featured,breaking,published_at&order=published_at.desc&limit=400").catch(() => null),
+      sbGet("articles?select=slug,title,summary,lang,category,image_url,image_caption,youtube_id,author_name,featured,breaking,published_at,views&order=published_at.desc&limit=400").catch(() => null),
       sbGet("videos?select=youtube_id,title,description,thumbnail,lang,category,featured,published_at&order=published_at.desc&limit=60").catch(() => null),
-      sbGet("settings?select=key,value&key=in.(social,site)").catch(() => null),
+      sbGet("settings?select=key,value&key=in.(social,site,comments)").catch(() => null),
       fetch(`${BASE}data/videos.json${q}`).then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
     ]);
     const bySlug = Object.fromEntries((stat.items || []).map((a) => [a.slug, a]));
@@ -153,7 +167,7 @@
         return {
           id: "k-" + r.slug, slug: r.slug, title: r.title, summary: r.summary, lang: r.lang, category: r.category,
           image: r.image_url || (r.youtube_id ? ytThumb(r.youtube_id) : ""), image_caption: r.image_caption,
-          author: r.author_name, featured: r.featured, breaking: r.breaking, published: r.published_at,
+          author: r.author_name, featured: r.featured, breaking: r.breaking, published: r.published_at, views: r.views || 0,
           youtube_id: r.youtube_id || "", read_min: s ? s.read_min : 0,
           url: s ? s.url : `read.html?s=${encodeURIComponent(r.slug)}`,
         };
@@ -163,6 +177,7 @@
     (sets || []).forEach(({ key, value }) => {
       if (key === "social") Object.entries(value || {}).forEach(([k, v]) => { if (v) SITE.social[k] = v; });
       if (key === "site" && value && value.email) SITE.email = value.email;
+      if (key === "comments") SITE.comments = value || {};
     });
   }
   const all = () => (ARTS.items || []).map((a) => ({ ...a, link: BASE + a.url }));
@@ -238,8 +253,9 @@
           <div><h4>${t("sections")}</h4><ul>${CATS.map((c) => `<li><a href="${BASE}?cat=${c}">${t(c)}</a></li>`).join("")}</ul></div>
           <div><h4>${t("info")}</h4><ul>
             <li><a href="${BASE}about.html">${t("about")}</a></li>
-            <li><a href="${BASE}about.html#contact">${t("contact")}</a></li>
-            <li><a href="${BASE}about.html#privacy">${t("privacy")}</a></li>
+            <li><a href="${BASE}contact.html">${t("contact")}</a></li>
+            <li><a href="${BASE}privacy.html">${t("privacy")}</a></li>
+            <li><a href="${BASE}terms.html">${t("terms")}</a></li>
             <li><a href="${BASE}feed.xml">${t("rss")}</a></li>
             ${SITE.email ? `<li><a href="mailto:${SITE.email}">${t("sendNews")}</a></li>` : ""}</ul></div>
           <div><h4>${t("latest")}</h4><ul class="foot-latest">${latest.map((i) => `<li><a href="${esc(i.link)}">${esc(i.title)}</a></li>`).join("")}</ul></div>
@@ -305,6 +321,152 @@
     return v.length ? `<section class="section videos-sec">${sectionHead(t("videoNews"), `${BASE}?cat=videos`)}<div class="grid vgrid">${v.map(vCard).join("")}</div></section>` : "";
   };
 
+  /* ---------- 8b. Most read · Sri Lanka today widgets ---------- */
+  const POP = {};
+  function mostReadWidget(l = lang) {
+    queueMicrotask(() => fillMostRead(l));
+    return `<section class="widget most-read" data-l="${l}"><h3>${t("mostRead")}</h3><ol class="mr-list"><li class="sk" style="height:120px;list-style:none"></li></ol></section>`;
+  }
+  async function fillMostRead(l) {
+    if (!POP[l]) POP[l] = fetch(`${SB.url}/functions/v1/api/popular?lang=${l}&limit=5&days=7`).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.data) || null).catch(() => null);
+    const data = await POP[l];
+    const byS = Object.fromEntries(all().map((i) => [i.slug, i]));
+    let list = (data || []).map((a) => byS[a.slug] ? { ...byS[a.slug], views: a.views } : null).filter(Boolean);
+    if (!list.length) list = pool(l).slice().sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+    const me = document.body.dataset.slug;
+    list = list.filter((i) => i.slug !== me).slice(0, 5);
+    $$(`.most-read[data-l="${l}"]`).forEach((w) => {
+      if (!list.length) { w.remove(); return; }
+      $(".mr-list", w).innerHTML = list.map((i, n) => `<li><span class="n">${n + 1}</span><a href="${esc(i.link)}">${esc(i.title)}</a>${i.views ? `<small>${t("views", i.views.toLocaleString("en-US"))}</small>` : ""}</li>`).join("");
+    });
+  }
+  const WX = { 0: ["☀️", "පැහැදිලි", "Clear"], 1: ["🌤️", "බොහෝ දුරට පැහැදිලි", "Mostly clear"], 2: ["⛅", "වලාකුළු සහිත", "Partly cloudy"], 3: ["☁️", "වලාකුළු", "Cloudy"], 45: ["🌫️", "මීදුම", "Fog"], 48: ["🌫️", "මීදුම", "Fog"], 51: ["🌦️", "පොද වැසි", "Drizzle"], 53: ["🌦️", "පොද වැසි", "Drizzle"], 55: ["🌧️", "පොද වැසි", "Drizzle"], 61: ["🌧️", "සුළු වැසි", "Light rain"], 63: ["🌧️", "වැසි", "Rain"], 65: ["🌧️", "තද වැසි", "Heavy rain"], 80: ["🌦️", "වැසි", "Showers"], 81: ["🌧️", "වැසි", "Showers"], 82: ["⛈️", "තද වැසි", "Heavy showers"], 95: ["⛈️", "ගිගුරුම් සහිත වැසි", "Thunderstorm"], 96: ["⛈️", "ගිගුරුම් සහිත වැසි", "Thunderstorm"], 99: ["⛈️", "ගිගුරුම් සහිත වැසි", "Thunderstorm"] };
+  const CITIES = [["colombo", 6.93, 79.85], ["kandy", 7.29, 80.63], ["galle", 6.03, 80.22], ["jaffna", 9.66, 80.02]];
+  let LK = null;
+  const cached = async (key, ttl, fn) => {
+    try { const c = JSON.parse(store.get(key) || "null"); if (c && Date.now() - c.t < ttl) return c.v; } catch {}
+    const v = await fn(); if (v) store.set(key, JSON.stringify({ t: Date.now(), v })); return v;
+  };
+  function lkWidget() {
+    queueMicrotask(fillLk);
+    return `<section class="widget lk-today"><h3>${t("lkToday")}</h3><div class="lk-date">${fullDate()}</div><div class="lk-body"><div class="sk" style="height:150px"></div></div></section>`;
+  }
+  async function fillLk() {
+    if (!LK) LK = Promise.all([
+      cached("kn-wx", 30 * 60e3, () => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map((c) => c[1]).join(",")}&longitude=${CITIES.map((c) => c[2]).join(",")}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=Asia%2FColombo`).then((r) => r.ok ? r.json() : null).then((j) => j && (Array.isArray(j) ? j : [j]).map((x) => ({ t: x.current.temperature_2m, c: x.current.weather_code, hi: x.daily.temperature_2m_max[0], lo: x.daily.temperature_2m_min[0], p: x.daily.precipitation_probability_max[0] }))).catch(() => null)),
+      cached("kn-fx", 6 * 3600e3, () => fetch("https://open.er-api.com/v6/latest/USD").then((r) => r.ok ? r.json() : null).then((j) => j && j.result === "success" ? { lkr: j.rates.LKR, r: j.rates, at: j.time_last_update_unix } : null).catch(() => null)),
+    ]);
+    const [wx, fx] = await LK;
+    const html = [];
+    if (wx) html.push(`<div class="lk-h">${t("weather")}</div><ul class="wx">${wx.map((w, i) => { const k = WX[w.c] || WX[Math.floor(w.c / 10) * 10] || ["🌡️", "", ""]; return `<li title="${esc(lang === "si" ? k[1] : k[2])}${w.p != null ? ` · ☔ ${w.p}%` : ""}"><span class="ic">${k[0]}</span><b>${t("cities")[CITIES[i][0]]}</b><span class="tmp">${Math.round(w.t)}°</span><small>${Math.round(w.hi)}° / ${Math.round(w.lo)}°</small></li>`; }).join("")}</ul>`);
+    if (fx) { const cur = [["USD", "🇺🇸", 1], ["EUR", "🇪🇺"], ["GBP", "🇬🇧"], ["INR", "🇮🇳"], ["AED", "🇦🇪"], ["JPY", "🇯🇵"]]; html.push(`<div class="lk-h">${t("rates")} <small>${t("ratesNote")}</small></div><ul class="fx">${cur.map(([c, f]) => { const v = fx.lkr / fx.r[c]; return `<li><span>${f} ${c}</span><b>${v >= 10 ? v.toFixed(2) : v.toFixed(3)}</b></li>`; }).join("")}</ul>`); }
+    $$(".lk-today").forEach((w) => { if (!html.length) { w.remove(); return; } $(".lk-body", w).innerHTML = html.join(""); });
+  }
+
+  /* ---------- 8c. Comments ---------- */
+  const API = () => `${SB.url}/functions/v1/api`;
+  function mountComments() {
+    const slug = document.body.dataset.slug, anchor = $("#readNext");
+    if (!slug || !anchor || $("#comments")) return;
+    const aL = document.documentElement.lang === "en" ? "en" : "si", L = (k, ...a) => { const v = T[aL][k]; return typeof v === "function" ? v(...a) : v; };
+    const sec = document.createElement("section"); sec.id = "comments"; sec.className = "comments";
+    anchor.before(sec);
+    const opened = Date.now();
+    const form = (parent = "") => `<form class="cm-form" data-parent="${parent}" novalidate>
+        <input type="text" name="name" maxlength="60" placeholder="${L("yourName")}" autocomplete="name" required value="${esc(store.get("kn-cname") || "")}">
+        <textarea name="body" maxlength="2000" rows="${parent ? 2 : 3}" placeholder="${L("yourComment")}" required></textarea>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+        <div class="cm-row"><small class="muted">${parent ? "" : L("commentRules")}</small><span>${parent ? `<button type="button" class="btn ghost sm cm-cancel">${L("cancel")}</button>` : ""}<button class="btn sm" type="submit">${L("post")}</button></span></div>
+        <div class="cm-msg" role="status"></div></form>`;
+    const one = (c, kids) => `<li class="cm ${c.is_staff ? "staff" : ""}" id="c-${c.id}"><div class="av">${esc(c.name[0].toUpperCase())}</div><div class="cm-main">
+        <div class="cm-h"><b>${esc(c.name)}</b>${c.is_staff ? `<span class="badge">${L("team")}</span>` : ""}<time datetime="${esc(c.created_at)}">${ago(c.created_at)}</time></div>
+        <p>${esc(c.body).replace(/\n/g, "<br>")}</p>${c.parent_id ? "" : `<button class="cm-reply" data-id="${c.id}">↩ ${L("reply")}</button>`}
+        ${kids.length ? `<ul class="cm-kids">${kids.map((k) => one(k, [])).join("")}</ul>` : ""}</div></li>`;
+    const load = async () => {
+      let d = null; try { d = await fetch(`${API()}/comments?slug=${encodeURIComponent(slug)}&t=${Math.floor(Date.now() / 20000)}`).then((r) => (r.ok ? r.json() : null)); } catch {}
+      if (!d) { sec.remove(); return; }
+      const top = d.data.filter((c) => !c.parent_id), kids = (id) => d.data.filter((c) => c.parent_id === id);
+      sec.innerHTML = `<h2 class="rn-title">💬 ${d.count ? L("commentsN", d.count) : L("comments")}</h2>
+        ${d.enabled === false ? `<p class="muted">${L("commentsClosed")}</p>` : form()}
+        ${top.length ? `<ul class="cm-list">${top.map((c) => one(c, kids(c.id))).join("")}</ul>` : d.enabled !== false ? `<p class="muted cm-empty">${L("beFirst")}</p>` : ""}`;
+      bind();
+    };
+    const bind = () => {
+      $$(".cm-form", sec).forEach((f) => { if (f._b) return; f._b = 1; f.addEventListener("submit", submit); const c = $(".cm-cancel", f); if (c) c.onclick = () => f.remove(); });
+      $$(".cm-reply", sec).forEach((b) => b.onclick = () => { const host = b.closest(".cm-main"); if ($(".cm-form", host)) return; b.insertAdjacentHTML("afterend", form(b.dataset.id)); bind(); $("textarea", host).focus(); });
+    };
+    async function submit(e) {
+      e.preventDefault();
+      const f = e.target, btn = $("button[type=submit]", f), msg = $(".cm-msg", f);
+      const name = f.name.value.trim(), body = f.body.value.trim();
+      if (name.length < 2) { f.name.focus(); return; } if (body.length < 2) { f.body.focus(); return; }
+      store.set("kn-cname", name);
+      btn.disabled = true; btn.textContent = L("sending"); msg.className = "cm-msg";
+      await new Promise((r) => setTimeout(r, Math.max(0, 3200 - (Date.now() - opened))));
+      try {
+        const r = await fetch(`${API()}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, name, body, parent_id: f.dataset.parent || null, website: f.website.value, t: opened }) });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error || "Error");
+        f.body.value = ""; msg.className = "cm-msg ok"; msg.textContent = j.status === "approved" ? L("postedMsg") : L("pendingMsg");
+        if (j.status === "approved") setTimeout(load, 800);
+      } catch (err) { msg.className = "cm-msg bad"; msg.textContent = err.message; }
+      btn.disabled = false; btn.textContent = L("post");
+    }
+    // load when the reader gets near the end
+    const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "600px" });
+    io.observe(sec);
+    if (location.hash === "#comments") load().then(() => sec.scrollIntoView());
+  }
+
+  /* ---------- 8d. Article tools: text size · listen ---------- */
+  function mountArticleTools() {
+    const by = $(".article .byline"); if (!by || $(".a-tools")) return;
+    const aL = document.documentElement.lang === "en" ? "en" : "si", L = (k) => T[aL][k];
+    const bar = document.createElement("div"); bar.className = "a-tools";
+    const canTTS = "speechSynthesis" in window;
+    bar.innerHTML = `<div class="fs" role="group" aria-label="${L("textSize")}"><button data-fs="-1" aria-label="A-">A−</button><button data-fs="0" aria-label="A">A</button><button data-fs="1" aria-label="A+">A+</button></div>
+      ${canTTS ? `<button class="tts" hidden>🔊 <span>${L("listen")}</span></button>` : ""}
+      <a class="cm-jump" href="#comments">💬 ${L("comments")}</a>`;
+    by.after(bar);
+    const apply = () => { const n = +(store.get("kn-fs") || 0); document.documentElement.style.setProperty("--prose-scale", String(1 + n * 0.1)); $$("[data-fs]", bar).forEach((b) => b.classList.toggle("on", +b.dataset.fs === n && n !== 0)); };
+    $$("[data-fs]", bar).forEach((b) => b.onclick = () => { const d = +b.dataset.fs, n = d === 0 ? 0 : Math.max(-1, Math.min(3, +(store.get("kn-fs") || 0) + d)); store.set("kn-fs", n); apply(); });
+    apply();
+    $(".cm-jump", bar).onclick = (e) => { const c = $("#comments"); if (c) { e.preventDefault(); c.scrollIntoView({ behavior: "smooth" }); } };
+    if (!canTTS) return;
+    const btn = $(".tts", bar), want = aL === "si" ? "si" : "en";
+    const pickVoice = () => speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(want));
+    const check = () => { btn.hidden = !pickVoice(); };
+    check(); speechSynthesis.addEventListener?.("voiceschanged", check);
+    let speaking = false;
+    btn.onclick = () => {
+      if (speaking) { speechSynthesis.cancel(); return; }
+      const text = [$(".article h1"), $(".article .lede"), ...$$(".article .prose > p, .article .prose > h2, .article .prose > li, .article .prose li")].filter(Boolean).map((e) => e.textContent.trim()).filter(Boolean);
+      const v = pickVoice(); if (!v) return;
+      speechSynthesis.cancel();
+      text.forEach((chunk, i) => { const u = new SpeechSynthesisUtterance(chunk); u.voice = v; u.lang = v.lang; u.rate = 0.98; if (i === text.length - 1) u.onend = stop; speechSynthesis.speak(u); });
+      speaking = true; btn.classList.add("on"); $("span", btn).textContent = L("stop");
+    };
+    const stop = () => { speaking = false; btn.classList.remove("on"); $("span", btn).textContent = L("listen"); };
+    const origCancel = speechSynthesis.cancel.bind(speechSynthesis);
+    speechSynthesis.cancel = () => { origCancel(); stop(); };
+    addEventListener("pagehide", () => origCancel());
+  }
+
+  /* ---------- 8e. Install app prompt ---------- */
+  let deferredInstall = null;
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); deferredInstall = e;
+    if (store.get("kn-noinstall") && Date.now() - +store.get("kn-noinstall") < 14 * 86400e3) return;
+    setTimeout(() => {
+      if (!deferredInstall || $(".install-bar")) return;
+      const b = document.createElement("div"); b.className = "install-bar";
+      b.innerHTML = `<img src="${BASE}assets/img/apple-touch-icon.png" alt=""><span>${t("install")}</span><button class="btn sm" data-go>${t("installBtn")}</button><button class="x" aria-label="${t("notNow")}">✕</button>`;
+      document.body.append(b); requestAnimationFrame(() => b.classList.add("show"));
+      $("[data-go]", b).onclick = async () => { b.remove(); deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; };
+      $(".x", b).onclick = () => { store.set("kn-noinstall", String(Date.now())); b.remove(); };
+    }, 25000);
+  });
+
   /* ---------- 9. Pages ---------- */
   function sidebarHTML(items) {
     const counts = {};
@@ -316,6 +478,8 @@
       ${Object.keys(counts).length ? `<section class="widget"><h3>${t("sectionsW")}</h3><div class="chips">
         ${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<a class="chip ${curCat === c ? "on" : ""}" href="${BASE}?cat=${c}">${esc(t(c))}<span class="n">${n}</span></a>`).join("")}
       </div></section>` : ""}
+      ${mostReadWidget()}
+      ${lkWidget()}
       <section class="widget newsletter"><h3>${t("follow")}</h3><p>${t("followText")}</p>${socialLinks()}</section>`;
   }
 
@@ -439,6 +603,7 @@
   }
 
   function renderArticleExtras() {
+    mountArticleTools(); mountComments();
     const bar = document.createElement("div"); bar.className = "progress"; document.body.append(bar);
     const art = $(".article");
     addEventListener("scroll", () => {
@@ -459,6 +624,7 @@
     const others = pool(aLang).filter((i) => i.slug !== me);
     const rel = [...others.filter((i) => i.category === cat), ...others.filter((i) => i.category !== cat)].slice(0, 5);
     side.innerHTML = `${rel.length ? `<section class="widget"><h3>${t("related")}</h3><div class="list" style="box-shadow:none;padding:0">${rel.map(listItem).join("")}</div></section>` : ""}
+      ${mostReadWidget(aLang)}
       <section class="widget newsletter"><h3>${t("follow")}</h3><p>${t("followText")}</p>${socialLinks()}</section>`;
     const next = $("#readNext");
     if (next) next.innerHTML = rel.length ? `<h2 class="rn-title">${t("related")}</h2><div class="grid ${["", "one", "two", ""][Math.min(rel.length, 3)]}">${rel.slice(0, 3).map((i) => card(i)).join("")}</div>` : "";

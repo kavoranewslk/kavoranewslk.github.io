@@ -151,6 +151,8 @@
     $$("[data-admin]").forEach((a) => (a.hidden = ME.role !== "admin"));
     route();
     refreshBuild();
+    window.KVPendingCount && window.KVPendingCount();
+    if (!window._kvComTimer) window._kvComTimer = setInterval(() => !document.hidden && window.KVPendingCount && window.KVPendingCount(), 60000);
     if (!window._kvBuildTimer) window._kvBuildTimer = setInterval(refreshBuild, 45000);
   }
   async function loadSettings() {
@@ -179,8 +181,8 @@
   }, 1500);
 
   /* ---------- router ---------- */
-  const ROUTES = { channel: (a) => window.KVChannel(a), dashboard: Dashboard, articles: Articles, new: () => Editor(null), edit: (id) => Editor(id), videos: Videos, media: Media, settings: Settings, team: Team };
-  const TITLES = { channel: "YouTube channel", dashboard: "Dashboard", articles: "Articles", new: "New article", edit: "Edit article", videos: "Videos · YouTube", media: "Media library", settings: "Settings", team: "Team" };
+  const ROUTES = { channel: (a) => window.KVChannel(a), analytics: () => window.KVAnalytics(), comments: () => window.KVComments(), social: (a) => window.KVSocial(a), dashboard: Dashboard, articles: Articles, new: () => Editor(null), edit: (id) => Editor(id), videos: Videos, media: Media, settings: Settings, team: Team };
+  const TITLES = { channel: "YouTube channel", analytics: "Analytics", comments: "Comments", social: "Social post maker", dashboard: "Dashboard", articles: "Articles", new: "New article", edit: "Edit article", videos: "Videos · YouTube", media: "Media library", settings: "Settings", team: "Team" };
   function route() {
     if (!ME) return;
     const [r = "dashboard", arg] = location.hash.replace(/^#\/?/, "").split("/");
@@ -298,6 +300,7 @@
           <td class="hide-m">${a.views}</td>
           <td class="acts">
             <a class="btn sm" href="#/edit/${a.id}">Edit</a>
+            <a class="btn sm ghost" href="#/social/${a.slug}" title="Make a Facebook / WhatsApp post">📱</a>
             ${s === "published" ? `<a class="btn sm ghost" href="${articleUrl(a)}" target="_blank" title="View">↗</a>` : ""}
             <button class="btn sm ghost" data-dup title="Duplicate">⧉</button>
             ${ME.role !== "writer" ? `<button class="btn sm danger" data-del title="Delete">🗑</button>` : ""}
@@ -1107,7 +1110,7 @@ Kavora News is an independent Sri Lankan news channel bringing you the latest lo
 
   /* ---------- shared API for studio/channel.js ---------- */
   window.KV = {
-    sb, CFG, CATS, $, $$, esc, toast, modal, confirmBox, view, fmt, ago, toSL, fromSL, debounce, ytThumb, fn, loadSettings, uploadImage,
+    imgUrl, articleUrl, sb, CFG, CATS, $, $$, esc, toast, modal, confirmBox, view, fmt, ago, toSL, fromSL, debounce, ytThumb, fn, loadSettings, uploadImage,
     get SETTINGS() { return SETTINGS; }, get ME() { return ME; },
     googleToken, hasToken, dropTokens, ytApi, YT_FULL, YT_KIT, ytSetupDialog, uploadDialog,
   };

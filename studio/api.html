@@ -63,6 +63,8 @@ data.forEach(a => console.log(a.title, a.url));</pre>
     { p: "/videos", d: "YouTube video news shown on the site.", q: [["lang", "si or en"], ["limit", "1–100"], ["offset", "for paging"]], ex: "/videos?limit=3" },
     { p: "/categories", d: "Categories with story counts.", q: [["lang", "si or en"]], ex: "/categories" },
     { p: "/settings", d: "Public site info (social links, contact email).", q: [], ex: "/settings" },
+    { p: "/popular", d: "Most-read articles (by reads in the last N days).", q: [["lang","si | en"],["days","1–90 (default 7)"],["limit","1–20 (default 5)"]], ex: "/popular?lang=si&limit=5" },
+    { p: "/comments", d: "Approved comments for one article. POST the same path with {slug, name, body, parent_id?, t} to submit (moderated).", q: [["slug","article slug (required)"]], ex: "/comments?slug=welcome-to-kavora-news" },
   ];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   document.getElementById("eps").innerHTML = EPS.map((e, i) => `
