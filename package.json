@@ -1,0 +1,31 @@
+{
+  "name": "kavora-news",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Kavora News — Sri Lankan bilingual news site + Kavora Studio newsroom (Next.js, React, TypeScript)",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0",
+    "build": "next build && node scripts/postbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "preview": "serve out -l 8090"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.109.0",
+    "marked": "^18.4.0",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "serve": "^14.2.8",
+    "typescript": "5.9"
+  }
+}

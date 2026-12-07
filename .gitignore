@@ -1,4 +1,7 @@
-__pycache__/
-*.pyc
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
 .DS_Store
-.venv/
