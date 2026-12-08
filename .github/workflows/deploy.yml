@@ -54,6 +54,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out
+          include-hidden-files: true   # keeps /.well-known/assetlinks.json (Android App Links)
 
   deploy:
     needs: build

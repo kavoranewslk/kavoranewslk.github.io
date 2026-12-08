@@ -5,15 +5,22 @@ import { makeT, type Translator } from "@/lib/i18n";
 import { fetchLiveArticles, fetchLiveSettings, fetchLiveVideos } from "@/lib/live";
 import type { ArticleItem, Lang, PublicSettings, SiteData, VideoItem } from "@/lib/types";
 import { SITE } from "@/lib/config";
+import { getApp, type KavoraBridge } from "@/lib/app";
 
 type Theme = "light" | "dark";
+export type ThemeMode = Theme | "system";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 }
 
-export type Overlay = { kind: "search" } | { kind: "menu" } | { kind: "video"; id: string; title: string } | null;
+export type Overlay =
+  | { kind: "search" }
+  | { kind: "menu" }
+  | { kind: "video"; id: string; title: string }
+  | { kind: "share"; title: string; url: string }
+  | null;
 
 interface SiteState {
   lang: Lang;
@@ -21,6 +28,12 @@ interface SiteState {
   t: Translator;
   theme: Theme;
   toggleTheme: () => void;
+  themeMode: ThemeMode;
+  setThemeMode: (m: ThemeMode) => void;
+  /** Native app bridge (null on the website). */
+  app: KavoraBridge | null;
+  /** Share a link: native app sheet → Web Share (phones) → Kavora share sheet. */
+  share: (title: string, url: string) => Promise<void>;
   articles: ArticleItem[];
   videos: VideoItem[];
   settings: PublicSettings;
@@ -62,6 +75,8 @@ const POLL_MS = 3 * 60 * 1000;
 export function SiteProvider({ data, children, watchUpdates = false }: { data: SiteData; children: ReactNode; watchUpdates?: boolean }) {
   const [lang, setLangState] = useState<Lang>("si");
   const [theme, setTheme] = useState<Theme>("light");
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("system");
+  const [app, setApp] = useState<KavoraBridge | null>(null);
   const [articles, setArticles] = useState<ArticleItem[]>(data.articles);
   const [videos, setVideos] = useState<VideoItem[]>(data.videos);
   const [settings, setSettings] = useState<PublicSettings>(data.settings);
@@ -82,6 +97,9 @@ export function SiteProvider({ data, children, watchUpdates = false }: { data: S
     const l = (p.get("lang") || store.get("kn-lang") || "si") as Lang;
     setLangState(l === "en" ? "en" : "si");
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    const saved = store.get("kn-theme");
+    setThemeModeState(saved === "dark" || saved === "light" ? saved : "system");
+    setApp(getApp());
     setQuery(p);
     setNow(Date.now());
     const clock = setInterval(() => setNow(Date.now()), 60_000);
@@ -131,15 +149,35 @@ export function SiteProvider({ data, children, watchUpdates = false }: { data: S
   }, [pending]);
 
   /* ---- theme + language ---- */
-  const toggleTheme = useCallback(() => {
-    setTheme((th) => {
-      const next: Theme = th === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      store.set("kn-theme", next);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? SITE.themeColorDark : SITE.themeColor);
-      return next;
-    });
+  const applyTheme = useCallback((next: Theme) => {
+    document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? SITE.themeColorDark : SITE.themeColor);
+    setTheme(next);
   }, []);
+  const toggleTheme = useCallback(() => {
+    const next: Theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    store.set("kn-theme", next);
+    setThemeModeState(next);
+    applyTheme(next);
+  }, [applyTheme]);
+  const setThemeMode = useCallback((m: ThemeMode) => {
+    setThemeModeState(m);
+    if (m === "system") {
+      try { localStorage.removeItem("kn-theme"); } catch { /* */ }
+      applyTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } else {
+      store.set("kn-theme", m);
+      applyTheme(m);
+    }
+  }, [applyTheme]);
+  // follow the OS theme while in "system" mode
+  useEffect(() => {
+    if (themeMode !== "system") return;
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const on = () => applyTheme(mq.matches ? "dark" : "light");
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, [themeMode, applyTheme]);
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
@@ -190,14 +228,23 @@ export function SiteProvider({ data, children, watchUpdates = false }: { data: S
 
   const t = useMemo(() => makeT(lang), [lang]);
 
+  const share = useCallback(async (title: string, url: string) => {
+    const abs = new URL(url, location.href).href;
+    if (app && (await app.share({ title, url: abs }).catch(() => false))) return;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ title, url: abs }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
+    }
+    setOverlay({ kind: "share", title, url: abs });
+  }, [app]);
+
   const value = useMemo<SiteState>(() => {
     const pool = (l: Lang = lang) => articles.filter((i) => i.lang === l).sort((a, b) => b.published.localeCompare(a.published));
     const vpool = () => { const v = videos.filter((x) => x.lang === lang); return v.length ? v : videos; };
     return {
-      lang, setLang, t, theme, toggleTheme, articles, videos, settings, builtAt: data.builtAt, now, pool, vpool,
+      lang, setLang, t, theme, toggleTheme, themeMode, setThemeMode, app, share, articles, videos, settings, builtAt: data.builtAt, now, pool, vpool,
       overlay, open: setOverlay, toast, toastMsg, hasUpdate: !!pending, applyUpdate, canInstall, install, query, navigate,
     };
-  }, [lang, setLang, t, theme, toggleTheme, articles, videos, settings, data.builtAt, now, overlay, toast, toastMsg, pending, applyUpdate, canInstall, install, query, navigate]);
+  }, [lang, setLang, t, theme, toggleTheme, themeMode, setThemeMode, app, share, articles, videos, settings, data.builtAt, now, overlay, toast, toastMsg, pending, applyUpdate, canInstall, install, query, navigate]);
 
   useEffect(() => {
     if (!navigator.onLine) toast(t("offline"));

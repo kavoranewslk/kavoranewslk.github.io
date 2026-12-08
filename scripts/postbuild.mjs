@@ -68,7 +68,7 @@ ${items.join("\n")}
 `);
 
 // 4) sitemap
-const urls = [[`${SITE_URL}/`, "daily", "1.0"], [`${SITE_URL}/about.html`, "monthly", "0.4"], [`${SITE_URL}/contact.html`, "monthly", "0.4"],
+const urls = [[`${SITE_URL}/`, "daily", "1.0"], [`${SITE_URL}/about.html`, "monthly", "0.4"], [`${SITE_URL}/contact.html`, "monthly", "0.4"], [`${SITE_URL}/app.html`, "monthly", "0.7"],
   [`${SITE_URL}/privacy.html`, "yearly", "0.2"], [`${SITE_URL}/terms.html`, "yearly", "0.2"]];
 for (const c of [...new Set(articles.map((a) => a.category))].sort()) urls.push([`${SITE_URL}/?cat=${c}`, "daily", "0.6"]);
 for (const a of articles) urls.push([`${SITE_URL}/${a.url}`, "weekly", "0.8", a.published]);

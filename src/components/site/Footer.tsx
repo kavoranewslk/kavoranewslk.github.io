@@ -30,6 +30,8 @@ export function Footer() {
             <li><a href="/about.html">{t("about")}</a></li>
             <li><a href="/contact.html">{t("contact")}</a></li>
             <li><a href="/terms.html#corrections">{t("corrections")}</a></li>
+            <li><a href="/app.html">📲 {t("getApp")}</a></li>
+            <li><a href="/saved.html">{t("savedTitle")}</a></li>
             <li><a href="/feed.xml">{t("rss")}</a></li>
             {settings.email ? <li><a href="/contact.html#tip">{t("sendNews")}</a></li> : null}
           </ul></div>

@@ -8,6 +8,7 @@ import { Channel } from "./channel/Channel";
 import { sb } from "./lib/sb";
 import { ago, cx } from "./lib/util";
 import { Analytics } from "./pages/Analytics";
+import { AppNotifications, AppUsers } from "./pages/AppHub";
 import { Articles } from "./pages/Articles";
 import { Comments } from "./pages/Comments";
 import { Dashboard } from "./pages/Dashboard";
@@ -31,6 +32,8 @@ export const ROUTES: Record<string, RouteDef> = {
   edit: { title: "Edit article", render: (id) => <Editor id={id || null} /> },
   comments: { title: "Comments", render: () => <Comments /> },
   analytics: { title: "Analytics", render: () => <Analytics /> },
+  notifications: { title: "App notifications", render: () => <AppNotifications /> },
+  apps: { title: "App users", render: () => <AppUsers /> },
   social: { title: "Social post maker", render: (slug) => <Social slug={slug} /> },
   videos: { title: "Videos · YouTube", render: () => <Videos /> },
   channel: { title: "YouTube channel", render: (tab) => <Channel initialTab={tab} /> },
@@ -52,6 +55,8 @@ export const NAV: { h: string; items: { r: string; label: string; icon: StudioIc
     h: "Audience",
     items: [
       { r: "analytics", label: "Analytics", icon: "analytics" },
+      { r: "notifications", label: "Notifications", icon: "bell" },
+      { r: "apps", label: "App users", icon: "phone" },
       { r: "social", label: "Social posts", icon: "social" },
     ],
   },

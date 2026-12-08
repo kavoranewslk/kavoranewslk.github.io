@@ -10,7 +10,7 @@ import type { Lang } from "@/lib/types";
 import { useSite } from "./SiteProvider";
 import { A, catStyle } from "./ui";
 
-export type PageKind = "home" | "article" | "read" | "static";
+export type PageKind = "home" | "article" | "read" | "static" | "saved" | "settings" | "app";
 
 export function useCategories() {
   const { pool } = useSite();
@@ -81,6 +81,7 @@ export function Header({ page, articleCat }: { page: PageKind; articleCat?: stri
           <span className="tb-social hide-sm">
             {SOCIAL_KEYS.filter((k) => settings.social[k]).map((k) => { const I = Icon[k]; return <a key={k} href={settings.social[k]} target="_blank" rel="noopener" aria-label={k}><I /></a>; })}
           </span>
+          <a className="tb-app hide-sm" href="/app.html"><Icon.download />{t("getApp")}</a>
           <LangSwitch />
           <button className="icon-btn" id="themeBtn" aria-label="Toggle theme" title={theme === "dark" ? t("lightMode") : t("darkMode")} onClick={toggleTheme}>
             {theme === "dark" ? <Icon.sun /> : <Icon.moon />}
@@ -104,6 +105,7 @@ export function Header({ page, articleCat }: { page: PageKind; articleCat?: stri
         </A>
         <div className="mh-r">
           <button className="mh-btn only-sm" aria-label={t("searchBtn")} onClick={() => open({ kind: "search" })}><Icon.search /></button>
+          <a className="mh-btn mh-saved hide-sm" href="/saved.html" aria-label={t("savedTitle")} title={t("savedTitle")}><Icon.bookmark /></a>
           {yt ? <a className="tv-btn" href={yt} target="_blank" rel="noopener"><span className="rec" /><Icon.youtube /><b>Kavora TV</b></a> : null}
         </div>
       </div></header>

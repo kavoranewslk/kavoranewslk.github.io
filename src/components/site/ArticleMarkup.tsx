@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 import { fullDate, imgSrc, isYtId } from "@/lib/format";
 import { translate } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
-import { ArticleSide, ArticleTools, Comments, CopyLink, EndOfStory, ReadNext } from "./ArticleIslands";
+import { ArticleSide, ArticleTools, Comments, CopyLink, EndOfStory, ReadNext, StoryActions } from "./ArticleIslands";
 
 export interface ArticleViewData {
   slug: string;
@@ -53,6 +53,7 @@ export function ArticleMarkup({ a }: { a: ArticleViewData }) {
             <CopyLink />
           </div>
         </div>
+        <StoryActions a={{ slug: a.slug, title: a.title, summary: a.summary, image: a.image, category: a.category, lang: a.lang, published: a.published, author: a.author }} />
         <ArticleTools lang={a.lang} slug={a.slug} />
         {yt ? (
           <figure className="article-hero video-hero">

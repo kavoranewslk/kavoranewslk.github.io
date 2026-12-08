@@ -539,7 +539,7 @@ export function Editor({ id }: { id: string | null }) {
               <input type="checkbox" checked={f.featured} onChange={(e) => update({ featured: e.target.checked })} /> ⭐ Featured (top story)
             </label>
             <label className="check">
-              <input type="checkbox" checked={f.breaking} onChange={(e) => update({ breaking: e.target.checked })} /> ⚡ Breaking (ticker)
+              <input type="checkbox" checked={f.breaking} onChange={(e) => update({ breaking: e.target.checked })} /> ⚡ Breaking (ticker + 📣 app alert)
             </label>
           </div>
 

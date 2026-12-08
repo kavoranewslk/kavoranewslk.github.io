@@ -61,6 +61,12 @@ const P = {
       <path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
     </>
   ),
+  phone: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+      <path d="M12 7.5v6M9.5 11 12 13.5l2.5-2.5M10 17.5h4" />
+    </>
+  ),
   code: <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />,
   ext: <path d="M7 17 17 7M8 7h9v9" />,
   plus: <path d="M12 5v14M5 12h14" />,

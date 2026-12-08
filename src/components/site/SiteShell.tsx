@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { SiteData } from "@/lib/types";
 import { Footer } from "./Footer";
 import { Header, type PageKind } from "./Header";
+import { AppShell } from "./AppShell";
 import { Overlays } from "./Overlays";
 import { SiteProvider } from "./SiteProvider";
 
@@ -16,6 +17,7 @@ export function SiteShell({ data, page, articleCat, children }: { data: SiteData
       <main id="main" style={style}>{children}</main>
       <div id="kn-footer" className="kn-chrome"><Footer /></div>
       <Overlays />
+      <AppShell page={page} />
     </SiteProvider>
   );
 }

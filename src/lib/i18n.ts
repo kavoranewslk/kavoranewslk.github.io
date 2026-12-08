@@ -32,6 +32,8 @@ const si = {
   appTitle: "Kavora News ඔබේ දුරකථනයට", appText: "Install කරන්න — app store අවශ්‍ය නැත. නවතම පුවත් එක tap එකකින්.", typeToSearch: "පුවතක්, මාතෘකාවක් හෝ නමක් ටයිප් කරන්න…", seeAll: "සියලු ප්‍රතිඵල →",
   pages: "පිටු", followUs: "අපව follow කරන්න", appearance: "පෙනුම", language: "භාෂාව", endOfStory: "පුවතේ අවසානය",
   share: "බෙදාගන්න", print: "මුද්‍රණය", skip: "අන්තර්ගතයට යන්න", loading: "පූරණය වෙමින්…",
+  saved: "සුරැකි", savedTitle: "සුරැකි පුවත්", save: "සුරකින්න", savedOk: "පුවත සුරැකුවා ✓", unsavedOk: "සුරැකි ලැයිස්තුවෙන් ඉවත් කළා",
+  settings: "සැකසුම්", appMenu: "App එක", getApp: "App එක ලබාගන්න", shareVia: "බෙදාගන්න", copyLink: "Link copy", moreOpts: "තවත්",
 };
 
 const en: typeof si = {
@@ -64,6 +66,8 @@ const en: typeof si = {
   appTitle: "Kavora News on your phone", appText: "Install it — no app store needed. The latest news in one tap.", typeToSearch: "Type a story, topic or name…", seeAll: "See all results →",
   pages: "Pages", followUs: "Follow us", appearance: "Appearance", language: "Language", endOfStory: "End of story",
   share: "Share", print: "Print", skip: "Skip to content", loading: "Loading…",
+  saved: "Saved", savedTitle: "Saved stories", save: "Save", savedOk: "Story saved ✓", unsavedOk: "Removed from saved",
+  settings: "Settings", appMenu: "App", getApp: "Get the app", shareVia: "Share via", copyLink: "Copy link", moreOpts: "More",
 };
 
 export const DICT = { si, en } as const;

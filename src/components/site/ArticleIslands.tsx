@@ -10,6 +10,7 @@ import { translate } from "@/lib/i18n";
 import { countView, fetchComments, postComment, type CommentsResponse } from "@/lib/live";
 import { fullDate, timeAgo } from "@/lib/format";
 import type { Lang, PublicComment } from "@/lib/types";
+import { useSaved } from "@/lib/saved";
 import { useSite } from "./SiteProvider";
 import { MostRead, FollowWidget, RelatedWidget } from "./Widgets";
 import { Card, gridCls } from "./ui";
@@ -24,12 +25,43 @@ const store = {
 export function CopyLink() {
   const { t, toast } = useSite();
   const onClick = async () => {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: document.title, url: location.href }); return; } catch { /* cancelled */ }
-    }
     try { await navigator.clipboard.writeText(location.href); toast(t("copied")); } catch { prompt("Copy:", location.href); }
   };
-  return <button className="cp" aria-label="Copy link" onClick={onClick}><Icon.link /></button>;
+  return <button className="cp" aria-label={t("copyLink")} title={t("copyLink")} onClick={onClick}><Icon.link /></button>;
+}
+
+/** Big "Share" + "Save" buttons under the byline. */
+export function StoryActions({ a }: { a: { slug: string; title: string; summary: string; image: string; category: string; lang: Lang; published: string; author?: string } }) {
+  const { share, toast, app } = useSite();
+  const L = (k: string) => translate(a.lang, k);
+  const { has, save, remove, ready } = useSaved();
+  const saved = ready && has(a.slug);
+  const [pop, setPop] = useState(false);
+  const toggle = () => {
+    app?.haptic?.();
+    if (saved) { remove(a.slug); toast(L("unsavedOk")); return; }
+    const body = document.querySelector<HTMLElement>(".article .prose")?.innerHTML || "";
+    save({
+      slug: a.slug, title: a.title, summary: a.summary, image: a.image, category: a.category, lang: a.lang,
+      published: a.published, author: a.author, url: location.pathname + location.search, body_html: body,
+    });
+    // keep the page + its image in the offline cache
+    try {
+      if ("caches" in window) caches.open("kavora-saved").then((c) => c.addAll([location.pathname + location.search, ...(a.image ? [a.image] : [])]).catch(() => {}));
+    } catch { /* */ }
+    setPop(true); setTimeout(() => setPop(false), 600);
+    toast(L("savedOk"));
+  };
+  return (
+    <div className="story-actions">
+      <button className={`sa-btn${saved ? " on" : ""}${pop ? " pop" : ""}`} onClick={toggle} aria-pressed={saved}>
+        {saved ? <Icon.bookmarkFill /> : <Icon.bookmark />}<span>{saved ? L("saved") : L("save")}</span>
+      </button>
+      <button className="sa-btn primary" onClick={() => share(a.title, location.href)}>
+        <Icon.share /><span>{L("share")}</span>
+      </button>
+    </div>
+  );
 }
 
 /* ---------------------------------------------------------------- tools: text size, listen, progress, views */
@@ -46,6 +78,7 @@ export function ArticleTools({ lang, slug }: { lang: Lang; slug: string }) {
   const size = (d: number) => {
     const n = d === 0 ? 0 : Math.max(-1, Math.min(3, fs + d));
     store.set("kn-fs", String(n));
+    document.documentElement.style.setProperty("--ui-scale", String(1 + n * 0.04));
     setFs(n);
   };
 

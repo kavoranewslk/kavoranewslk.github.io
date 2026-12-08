@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { LOGO } from "@/lib/config";
 import { isYtId } from "@/lib/format";
+import { detectPlatform } from "@/lib/app";
 import type { ArticleItem } from "@/lib/types";
 import { LangSwitch, useCategories } from "./Header";
 import { useSite } from "./SiteProvider";
@@ -102,6 +103,11 @@ function Drawer({ onClose }: { onClose: () => void }) {
           {cats.map((c) => <A key={c} href={`/?cat=${c}`} style={catStyle(c)} onClick={close}><i />{t(c)}<Icon.arrow /></A>)}
           <A href={vidHref} onClick={close}><i style={{ background: "#ff0033" }} />{t("videos")}<Icon.arrow /></A>
         </nav>
+        <nav className="dr-nav sm dr-app">
+          <a href="/saved.html"><Icon.bookmark />{t("savedTitle")}</a>
+          <a href="/settings.html"><Icon.settings />{t("settings")}</a>
+          <a href="/app.html"><Icon.download />{t("getApp")}</a>
+        </nav>
         <div className="dr-h">{t("pages")}</div>
         <nav className="dr-nav sm">
           <a href="/about.html">{t("about")}</a><a href="/contact.html">{t("contact")}</a><a href="/privacy.html">{t("privacy")}</a><a href="/terms.html">{t("terms")}</a>
@@ -141,20 +147,65 @@ function VideoModal({ id, title, onClose }: { id: string; title: string; onClose
   );
 }
 
+function ShareSheet({ title, url, onClose }: { title: string; url: string; onClose: () => void }) {
+  const { t, toast } = useSite();
+  const { shown, close } = useLayer(onClose, 240);
+  const [coarse, setCoarse] = useState(false);
+  const [native, setNative] = useState(false);
+  useEffect(() => { setCoarse(matchMedia("(pointer: coarse)").matches); setNative(typeof navigator.share === "function"); }, []);
+  const e = encodeURIComponent;
+  const targets: { k: string; label: string; href: string; icon: ReactNode; bg: string; mobile?: boolean }[] = [
+    { k: "wa", label: "WhatsApp", href: `https://wa.me/?text=${e(title)}%20${e(url)}`, icon: <Icon.whatsapp />, bg: "#25D366" },
+    { k: "fb", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, icon: <Icon.facebook />, bg: "#1877F2" },
+    { k: "ms", label: "Messenger", href: `fb-messenger://share/?link=${e(url)}`, icon: <Icon.messenger />, bg: "linear-gradient(135deg,#0099FF,#A033FF 60%,#FF5280)", mobile: true },
+    { k: "vb", label: "Viber", href: `viber://forward?text=${e(title + " " + url)}`, icon: <Icon.viber />, bg: "#7360F2" },
+    { k: "tg", label: "Telegram", href: `https://t.me/share/url?url=${e(url)}&text=${e(title)}`, icon: <Icon.telegram />, bg: "#229ED9" },
+    { k: "x", label: "X", href: `https://twitter.com/intent/tweet?url=${e(url)}&text=${e(title)}`, icon: <Icon.x />, bg: "#0f1419" },
+    { k: "em", label: "Email", href: `mailto:?subject=${e(title)}&body=${e(title + "\n\n" + url)}`, icon: <Icon.mail />, bg: "#5b6474" },
+  ];
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); toast(t("copied")); } catch { prompt("Copy:", url); }
+    close();
+  };
+  const more = async () => { try { await navigator.share({ title, url }); } catch { /* cancelled */ } close(); };
+  return (
+    <div className={`sheet-ov${shown ? " show" : ""}`} role="dialog" aria-modal="true" aria-label={t("shareVia")} onClick={(ev) => ev.target === ev.currentTarget && close()}>
+      <div className="sheet">
+        <div className="sh-grip" />
+        <div className="sh-head">
+          <div><small>{t("shareVia")}</small><b>{title}</b></div>
+          <button className="sh-x" aria-label={t("close")} onClick={close}><Icon.close /></button>
+        </div>
+        <div className="sh-grid">
+          {targets.filter((x) => !x.mobile || coarse).map((x) => (
+            <a key={x.k} href={x.href} target="_blank" rel="noopener" onClick={() => setTimeout(close, 150)}>
+              <span className="sh-ic" style={{ background: x.bg }}>{x.icon}</span><span>{x.label}</span>
+            </a>
+          ))}
+          <button onClick={copy}><span className="sh-ic" style={{ background: "var(--brand)" }}><Icon.link /></span><span>{t("copyLink")}</span></button>
+          {native ? <button onClick={more}><span className="sh-ic" style={{ background: "var(--chip)", color: "var(--ink)" }}><Icon.share /></span><span>{t("moreOpts")}</span></button> : null}
+        </div>
+        <div className="sh-url"><span>{url.replace(/^https?:\/\//, "")}</span><button onClick={copy}>{t("copyLink")}</button></div>
+      </div>
+    </div>
+  );
+}
+
 function InstallBar() {
-  const { t, canInstall, install } = useSite();
+  const { t, canInstall, install, app } = useSite();
   const [show, setShow] = useState(false);
   const [gone, setGone] = useState(false);
   useEffect(() => {
-    if (!canInstall) return;
+    // the native apps replace the PWA install prompt (Android gets the app banner instead)
+    if (!canInstall || app || detectPlatform() === "android") return;
     try {
       const no = Number(localStorage.getItem("kn-noinstall") || 0);
       if (no && Date.now() - no < 14 * 86400e3) return;
     } catch { /* ignore */ }
     const id = setTimeout(() => setShow(true), 25_000);
     return () => clearTimeout(id);
-  }, [canInstall]);
-  if (!show || gone || !canInstall) return null;
+  }, [canInstall, app]);
+  if (!show || gone || !canInstall || app) return null;
   return (
     <div className="install-bar show">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -175,6 +226,7 @@ export function Overlays({ children }: { children?: ReactNode }) {
       {overlay?.kind === "search" ? <SearchOverlay onClose={closeAll} /> : null}
       {overlay?.kind === "menu" ? <Drawer onClose={closeAll} /> : null}
       {overlay?.kind === "video" ? <VideoModal id={overlay.id} title={overlay.title} onClose={closeAll} /> : null}
+      {overlay?.kind === "share" ? <ShareSheet title={overlay.title} url={overlay.url} onClose={closeAll} /> : null}
       <div className={`toast${toastMsg ? " show" : ""}`} role="status" aria-live="polite">{toastMsg}</div>
       {hasUpdate ? <button className="new-pill show" onClick={applyUpdate}>{t("newStories")}</button> : null}
       <InstallBar />

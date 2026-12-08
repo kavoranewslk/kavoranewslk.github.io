@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "lk.kavoranews.app",
+      "sha256_cert_fingerprints": ["77:45:AC:12:17:C6:FA:F6:8D:80:1E:EF:FA:2C:D8:82:A1:5C:3F:7E:6B:26:8C:D7:43:A2:A2:ED:F9:60:7A:1E"]
+    }
+  }
+]
