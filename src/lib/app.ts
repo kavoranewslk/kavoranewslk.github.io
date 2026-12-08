@@ -57,13 +57,18 @@ const DL = `https://github.com/${APP_REPO}/releases/latest/download`;
 export const DOWNLOADS = {
   android: `${DL}/Kavora-News-Android.apk`,
   windowsExe: `${DL}/Kavora-News-Windows-Setup.exe`,
-  windowsMsi: `${DL}/Kavora-News-Windows.msi`,
+  windowsZip: `${DL}/Kavora-News-Windows-Portable.zip`,
   linuxDeb: `${DL}/Kavora-News-Linux-amd64.deb`,
   linuxRpm: `${DL}/Kavora-News-Linux-x86_64.rpm`,
   linuxAppImage: `${DL}/Kavora-News-Linux-x86_64.AppImage`,
   linuxDebArm: `${DL}/Kavora-News-Linux-arm64.deb`,
   linuxAppImageArm: `${DL}/Kavora-News-Linux-aarch64.AppImage`,
+  linuxRpmArm: `${DL}/Kavora-News-Linux-aarch64.rpm`,
 } as const;
+
+/** Linux one-command install (adds the signed APT/RPM repo → updates with the system). */
+export const LINUX_INSTALL = "curl -fsSL https://kavoranewslk.github.io/kavora-news-app/install.sh | sudo sh";
+export const LINUX_REPO_PAGE = "https://kavoranewslk.github.io/kavora-news-app/";
 
 /* ------------------------------------------------------------------ preview mode
  * /?app=preview shows the app UI in a normal browser (for testing and screenshots).

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
-import { APP_REPO, DOWNLOADS, RELEASES_URL, detectPlatform } from "@/lib/app";
+import { APP_REPO, DOWNLOADS, LINUX_INSTALL, LINUX_REPO_PAGE, RELEASES_URL, detectPlatform } from "@/lib/app";
 import { LOGO } from "@/lib/config";
 import { imgSrc } from "@/lib/format";
 import { translate } from "@/lib/i18n";
@@ -26,12 +26,12 @@ const TXT = {
       ["bookmark", "Offline කියවීම", "පුවත් සුරකින්න — අන්තර්ජාලය නැති වෙලාවකත් කියවන්න."],
       ["share", "එක tap එකෙන් share", "WhatsApp, Viber, Facebook වෙත පුවත් ක්ෂණිකව යවන්න."],
       ["text", "අකුරු ප්‍රමාණය", "ඔබේ ඇසට පහසු අකුරු ප්‍රමාණය තෝරාගන්න."],
-      ["refresh", "Auto update", "නව features ස්වයංක්‍රීයව — නැවත install කිරීම අවශ්‍ය නැත."],
+      ["refresh", "එක tap එකෙන් update", "අලුත් version එකක් ආ විට වෙනස්කම් සමඟ popup එකක් — Update ඔබන්න, ඉවරයි."],
     ],
     choose: "ඔබේ උපාංගය තෝරන්න", rec: "නිර්දේශිතයි", recommended: "ඔබේ උපාංගයට",
     android: { d: "Android 7.0 හෝ ඊට ඉහළ · phone සහ tablet", main: "APK download කරන්න" },
-    windows: { d: "Windows 10 / 11 · 64-bit", main: "Installer (.exe)", alt: "MSI package" },
-    linux: { d: "Ubuntu, Debian, Fedora සහ තවත්", main: "Ubuntu / Debian (.deb)", alt2: "Fedora (.rpm)", alt3: "AppImage (ඕනෑම distro)", arm: "ARM64" },
+    windows: { d: "Windows 10 / 11 · 64-bit", main: "Installer (.exe)", alt: "Portable (.zip)" },
+    linux: { d: "Ubuntu, Debian, Fedora සහ තවත්", main: "Ubuntu / Debian (.deb)", alt2: "Fedora (.rpm)", alt3: "AppImage (ඕනෑම distro)", arm: "ARM64", cmdH: "Terminal එකෙන් එක command එකක් — updates system updates සමඟම", copy: "Copy", copied: "Copied ✓", repo: "Repository විස්තර" },
     howH: "Android එකේ install කරන ආකාරය", how: [
       ["ඉහත බොත්තමෙන් APK file එක download කරන්න.", ""],
       ["Download එක ඉවර වූ පසු notification එක හෝ Files → Downloads හි ඇති file එක ඔබන්න.", ""],
@@ -43,8 +43,8 @@ const TXT = {
     faqH: "නිතර අසන ප්‍රශ්න", faq: [
       ["App එක නොමිලේද?", "ඔව්, සම්පූර්ණයෙන්ම නොමිලේ. දැන්වීම් හෝ ගිණුමක් අවශ්‍ය නැත."],
       ["දැනුම්දීම් නවත්වන්නේ කෙසේද?", "App එකේ ⚙️ සැකසුම් → දැනුම්දීම් මඟින් ඕනෑම වෙලාවක off කළ හැක. සිංහල, English හෝ දෙකම තෝරාගත හැක."],
-      ["Update කරන්නේ කෙසේද?", "Windows/Linux app එක ස්වයංක්‍රීයව update වේ. Android සඳහා නව version එකක් ඇති විට මෙම පිටුවෙන් download කර install කරන්න — ඔබේ සුරැකි පුවත් ආරක්ෂිතයි."],
-      ["Data වැඩිපුර යනවද?", "නැත. App එක website එක මතම ධාවනය වන අතර පිටු cache කරයි — data භාවිතය අවමයි."],
+      ["Update කරන්නේ කෙසේද?", "අලුත් version එකක් ආ විට app එකම වෙනස්කම් සමඟ popup එකක් පෙන්වයි — Update ඔබන්න. Linux repo එකෙන් install කළා නම් system updates සමඟම update වේ. ඔබේ සුරැකි පුවත් ආරක්ෂිතයි."],
+      ["Data වැඩිපුර යනවද?", "නැත. මෙය native app එකක් — පුවත් සහ පින්තූර cache කරන නිසා data භාවිතය අවමයි, offline වුණත් කියවිය හැක."],
     ],
     downloads: (n: string) => `Downloads ${n}+`, opensource: "Source code GitHub හි",
   },
@@ -60,12 +60,12 @@ const TXT = {
       ["bookmark", "Offline reading", "Save stories and read them even without internet."],
       ["share", "One-tap sharing", "Send stories to WhatsApp, Viber or Facebook instantly."],
       ["text", "Adjustable text size", "Pick the text size that is easiest on your eyes."],
-      ["refresh", "Auto updates", "New features arrive automatically — no reinstalling."],
+      ["refresh", "One-tap updates", "When a new version is out you get a popup with what changed — tap Update and you're done."],
     ],
     choose: "Choose your device", rec: "Recommended", recommended: "For your device",
     android: { d: "Android 7.0 or newer · phones & tablets", main: "Download APK" },
-    windows: { d: "Windows 10 / 11 · 64-bit", main: "Installer (.exe)", alt: "MSI package" },
-    linux: { d: "Ubuntu, Debian, Fedora and more", main: "Ubuntu / Debian (.deb)", alt2: "Fedora (.rpm)", alt3: "AppImage (any distro)", arm: "ARM64" },
+    windows: { d: "Windows 10 / 11 · 64-bit", main: "Installer (.exe)", alt: "Portable (.zip)" },
+    linux: { d: "Ubuntu, Debian, Fedora and more", main: "Ubuntu / Debian (.deb)", alt2: "Fedora (.rpm)", alt3: "AppImage (any distro)", arm: "ARM64", cmdH: "One terminal command — updates arrive with your system updates", copy: "Copy", copied: "Copied ✓", repo: "Repository details" },
     howH: "How to install on Android", how: [
       ["Download the APK file with the button above.", ""],
       ["When it finishes, tap the notification or open Files → Downloads and tap the file.", ""],
@@ -77,8 +77,8 @@ const TXT = {
     faqH: "Frequently asked questions", faq: [
       ["Is the app free?", "Yes, completely free. No ads and no account needed."],
       ["How do I turn off notifications?", "In the app open ⚙️ Settings → Notifications and switch them off any time. You can pick Sinhala, English or both."],
-      ["How do I update?", "The Windows and Linux apps update themselves. On Android, download the new version from this page and install it — your saved stories stay safe."],
-      ["Does it use a lot of data?", "No. The app runs on our website and caches pages, so data use is minimal."],
+      ["How do I update?", "When a new version is out, the app shows a popup with what changed — just tap Update. If you installed from the Linux repository, it updates with your system updates. Your saved stories stay safe."],
+      ["Does it use a lot of data?", "No. It's a native app that caches stories and images, so data use is minimal and you can read offline."],
     ],
     downloads: (n: string) => `${n}+ downloads`, opensource: "Source code on GitHub",
   },
@@ -115,14 +115,15 @@ export function AppDownload() {
   const dl = {
     android: asset(/android\.apk$|Android\.apk$/, DOWNLOADS.android),
     exe: asset(/x64-setup\.exe$|Setup\.exe$/, DOWNLOADS.windowsExe),
-    msi: asset(/\.msi$/, DOWNLOADS.windowsMsi),
+    zip: asset(/Portable\.zip$/, DOWNLOADS.windowsZip),
     deb: asset(/amd64\.deb$/, DOWNLOADS.linuxDeb),
     rpm: asset(/x86_64\.rpm$/, DOWNLOADS.linuxRpm),
     appimg: asset(/(amd64|x86_64)\.AppImage$/, DOWNLOADS.linuxAppImage),
     debArm: asset(/arm64\.deb$/, DOWNLOADS.linuxDebArm),
     appimgArm: asset(/aarch64\.AppImage$/, DOWNLOADS.linuxAppImageArm),
+    rpmArm: asset(/aarch64\.rpm$/, DOWNLOADS.linuxRpmArm),
   };
-  const total = rel?.assets?.reduce((s, a) => s + (/\.(apk|exe|msi|deb|rpm|AppImage)$/.test(a.name) ? a.download_count : 0), 0) || 0;
+  const total = rel?.assets?.reduce((s, a) => s + (/\.(apk|exe|msi|zip|deb|rpm|AppImage)$/.test(a.name) ? a.download_count : 0), 0) || 0;
   const version = rel?.tag_name?.replace(/^v/, "");
   const released = rel?.published_at ? new Date(rel.published_at).toLocaleDateString(lang === "si" ? "si-LK" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
 
@@ -226,13 +227,14 @@ export function AppDownload() {
           </DevCard>
           <DevCard plat="windows" rec={primary === "windows"} recLabel={L.rec} desc={L.windows.d}>
             <a className="kx-btn primary block" href={dl.exe.url}><Icon.download />{L.windows.main}<em>{mb(dl.exe.size)}</em></a>
-            <a className="kx-btn ghost block" href={dl.msi.url}>{L.windows.alt}<em>{mb(dl.msi.size)}</em></a>
+            <a className="kx-btn ghost block" href={dl.zip.url}>{L.windows.alt}<em>{mb(dl.zip.size)}</em></a>
           </DevCard>
           <DevCard plat="linux" rec={primary === "linux"} recLabel={L.rec} desc={L.linux.d}>
             <a className="kx-btn primary block" href={dl.deb.url}><Icon.download />{L.linux.main}<em>{mb(dl.deb.size)}</em></a>
             <a className="kx-btn ghost block" href={dl.rpm.url}>{L.linux.alt2}<em>{mb(dl.rpm.size)}</em></a>
             <a className="kx-btn ghost block" href={dl.appimg.url}>{L.linux.alt3}<em>{mb(dl.appimg.size)}</em></a>
-            <div className="ad-arm">{L.linux.arm}: <a href={dl.debArm.url}>.deb</a> · <a href={dl.appimgArm.url}>AppImage</a></div>
+            <div className="ad-arm">{L.linux.arm}: <a href={dl.debArm.url}>.deb</a> · <a href={dl.rpmArm.url}>.rpm</a> · <a href={dl.appimgArm.url}>AppImage</a></div>
+            <LinuxCmd title={L.linux.cmdH} copy={L.linux.copy} copied={L.linux.copied} repo={L.linux.repo} />
           </DevCard>
         </div>
         <div className={`ad-ios${plat === "ios" ? " hl" : ""}`}>
@@ -277,6 +279,20 @@ function DevCard({ plat, rec, recLabel, desc, children }: { plat: Plat; rec: boo
       <h3>{NAMES[plat]}</h3>
       <p>{desc}</p>
       <div className="ad-dev-btns">{children}</div>
+    </div>
+  );
+}
+
+function LinuxCmd({ title, copy, copied, repo }: { title: string; copy: string; copied: string; repo: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="ad-cmd">
+      <small>{title}</small>
+      <div className="ad-cmd-row">
+        <code>{LINUX_INSTALL}</code>
+        <button type="button" onClick={() => { navigator.clipboard?.writeText(LINUX_INSTALL).then(() => { setOk(true); setTimeout(() => setOk(false), 1800); }).catch(() => {}); }}>{ok ? copied : copy}</button>
+      </div>
+      <a href={LINUX_REPO_PAGE} target="_blank" rel="noopener">{repo} →</a>
     </div>
   );
 }
